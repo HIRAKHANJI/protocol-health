@@ -62,7 +62,7 @@ export function nextTarget(ex, log, dateStr, opts = {}) {
 
   if (opts.comeback || gap >= 14) {
     const d = down(ex, cur);
-    return { ...d, reps: fill(lo), why: 'comeback', last, note: 'Coming back: one step easier today' };
+    return { ...d, reps: fill(lo), why: 'comeback', last, note: same(d, cur) ? 'Coming back: fewest reps, same move' : 'Coming back: one step easier today' };
   }
   const hitTop = last.r.length >= 2 && last.r.every(x => x >= hi);
   if (hitTop && opts.progress !== false) {

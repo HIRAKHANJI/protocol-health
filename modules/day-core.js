@@ -166,7 +166,7 @@ export function sanitiseBackup(key, v) {
     });
     case 'foodLog': return byDate(l => {
       if (!Array.isArray(l)) return undefined;
-      const a = l.filter(e => isObj(e) && typeof e.name === 'string').map((e, i) => { const o = { id: safeId(e.id) ? e.id : 'r' + i, name: e.name, calories: n(e.calories, 0, 20000) || 0, ts: n(e.ts, 0, 1e14) || 0 }; if (typeof e.notes === 'string') o.notes = e.notes; ['protein', 'carbs', 'fat'].forEach(k => { const x = n(e[k], 0, 5000); if (x !== undefined) o[k] = x; }); return o; });
+      const a = l.filter(e => isObj(e) && typeof e.name === 'string').map((e, i) => { const o = { id: safeId(e.id) ? e.id : 'r' + i, name: e.name, calories: n(e.calories, 0, 20000) || 0, ts: n(e.ts, 0, 1e14) || 0 }; if (typeof e.notes === 'string') o.notes = e.notes; if (safeId(e.for)) o.for = e.for; ['protein', 'carbs', 'fat'].forEach(k => { const x = n(e[k], 0, 5000); if (x !== undefined) o[k] = x; }); return o; });
       return a.length ? a : undefined;
     });
     case 'foodLib': return (Array.isArray(v) ? v : []).filter(e => isObj(e) && typeof e.name === 'string').map(e => { const o = { name: e.name, lastCalories: n(e.lastCalories, 0, 20000) || 0, useCount: n(e.useCount, 0, 1e6) || 1 }; ['lastProtein', 'lastCarbs', 'lastFat'].forEach(k => { const x = n(e[k], 0, 5000); if (x !== undefined) o[k] = x; }); return o; });

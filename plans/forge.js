@@ -74,6 +74,11 @@ function phaseFor(ds) {
 // raises the food but must keep the fasting-day timing.
 const isRam = ds => { const k = keyDates(); return ds >= k.ram && ds < k.eid; };
 const dow = ds => toD(ds).getDay();
+const logOf = ds => (typeof getDayLog === 'function') ? getDayLog(ds) || {} : {};
+// Marked sick and nothing trained: the day is rest. A session already logged stays.
+const sickOff = ds => !!logOf(ds).sick && !((typeof gs === 'function' && gs(SK.trainLog)) || {})[ds];
+const optsFor = ds => (typeof sessionOpts === 'function') ? sessionOpts(ds) : {};
+const dayMins = t => { const [h, m] = t.split(':').map(Number); return ((h * 60 + m) - 240 + 1440) % 1440; }; // the day starts at 4AM
 
 // ─── SUN (iftar / suhoor, Dubai) ─────────────────────────────────────────────
 // Standard solar position maths; within ~2 minutes of the published UAE times.
@@ -157,9 +162,10 @@ function menuFor(ds) {
   const topUp = (s.calAdjust === 200 && (!isDate(s.calAdjustFrom) || ds >= s.calAdjustFrom)) || inRange(s.calLog, ds);
   if (topUp && m.length === 4 && !['hold', 'eid'].includes(ph.id)) {
     const x = { id: EXTRA[0], time: isRam(ds) ? '20:15' : EXTRA[1], title: EXTRA[2], detail: EXTRA[3], cal: EXTRA[4], p: EXTRA[5], f: EXTRA[6], c: EXTRA[7] };
-    m.push(x); m.sort((a, b) => a.time < b.time ? -1 : 1);
+    m.push(x);
   }
-  return m;
+  if (!isRam(ds) && (![1, 2, 4, 5].includes(dow(ds)) || sickOff(ds))) m.forEach(x => { x.title = x.title.replace('Whey after training', 'Evening whey').replace('Big shake after training', 'Evening shake'); });
+  return m.sort((a, b) => dayMins(a.time) - dayMins(b.time));
 }
 const sum = (m, k) => m.reduce((a, x) => a + x[k], 0);
 const calForDate = ds => Math.ceil(sum(menuFor(ds), 'cal') / 10) * 10;
@@ -199,7 +205,7 @@ const X = {
   ham:      { name: 'Sliding leg curls', cue: 'Hips high the whole time', range: [8, 12], ladder: ['Two-leg sliding curl', 'Two-leg, 4s lowering', 'One leg out, two back', 'One-leg sliding curl'], m: 'Hamstrings' },
   calf:     { name: 'Calf raises', cue: 'Full stretch at the bottom, 1s at the top', range: [12, 20], startLv: 0, ladder: ['Two-leg calf raise', 'One-leg calf raise', 'One-leg, 3s lowering'], m: 'Calves' },
   crunch:   { name: 'Loaded crunch', cue: 'Weight on the chest, curl up slowly, breathe out', load: 'kg', step: 2.5, start: 5, range: [10, 15], m: 'Abs' },
-  copen:    { name: 'Copenhagen plank', cue: 'Top leg on a chair, hips up. Seconds per side', range: [12, 25], unit: 's', ladder: ['Knee on the chair', 'Foot on the chair'], m: 'Inner thigh, hips' },
+  copen:    { name: 'Copenhagen plank', cue: 'Top leg on a chair, hips up. Seconds per side', range: [12, 25], unit: 's', ladder: ['Copenhagen plank, knee on the chair', 'Copenhagen plank, foot on the chair'], m: 'Inner thigh, hips' },
   birddog:  { name: 'Bird dogs', cue: 'Slow, no twisting. Reps per side', range: [8, 12], ladder: ['Bird dog', 'Bird dog, 5s holds'], m: 'Lower back' },
   chest:    { name: 'Chest press', cue: 'Shoulder blades back, full range', load: 'pin', step: 1, start: null, range: [6, 10], alt: 'defpush', m: 'Chest' },
   pike:     { name: 'Pike push-ups', cue: 'Hips high, head to the floor in front of your hands', range: [6, 10], ladder: ['Pike push-up', 'Feet-raised pike push-up', 'Wall handstand, slow lowering', 'Wall handstand push-up'], m: 'Shoulders' },
@@ -260,18 +266,23 @@ function sessionFor(ds, opts = {}) {
   const doRow = (id, name, detail) => rows.push({ kind: 'do', id, name, detail });
   let title = '', mins = 0, rest = false, start = '19:00';
   if (ph.id === 'before') return { date: ds, title: 'STARTS ' + dd(START).toUpperCase(), mins: 0, rest: true, before: true, start, rows: [], progress: false, regress: false, phase: ph, lifts: false };
+  if (sickOff(ds)) return { date: ds, title: 'SICK DAY · REST', mins: 0, rest: true, sick: true, start, rows: [], progress: false, regress: false, phase: ph, lifts: false };
   const src = (ram ? RAM : WEEK)[w];
   if (src) {
     title = src.title; mins = src.mins;
-    if (src.skill && !opts.short) doRow('skill', 'Skills', '8 min while fresh: tuck lever holds, frog stand');
+    if (src.skill && !opts.short) doRow('skill', 'Skills', opts.travel ? '8 min while fresh: frog stand' : '8 min while fresh: tuck lever holds, frog stand');
     src.lifts.forEach(lift);
-    if (src.finish && !opts.short) doRow(src.finish[0], src.finish[1], src.finish[2]);
+    if (src.finish && !opts.short) {
+      const [id, name, how] = src.finish;
+      // Thursday's run follows the same jog/walk steps as Saturday until 20 min easy is reached
+      doRow(id, id === 'bob' && opts.travel ? 'Shadowbox' : name, id === 'run' && ds < '2027-01-23' ? runFor(ds) : how);
+    }
   } else if (ram && (w === 2 || w === 6)) { title = 'EASY RUN'; mins = 25; doRow('run', 'Easy run', '20–25 min, finish just before iftar. No hard running without water'); }
   else if (ram && w === 4) { title = 'SKILL + STRETCH'; mins = 25; doRow('skill', 'Skills', '10 min: frog stand, tuck holds'); doRow('react', 'Reaction drills', '5 min: ball off a wall, ball drops'); doRow('stretch', 'Long stretch', '10 min: hips, hamstrings, shoulders'); }
   else if (w === 6) { title = 'RUN + COMBAT'; mins = 70; start = '11:00'; doRow('run', 'Main run', runFor(ds)); doRow('shadow', 'Shadowbox', (ph.id === 'unrust' ? '2' : '4') + ' rounds × 3 min, 1 min rest'); doRow('necks', 'Neck holds', '2 × 20s each way'); }
   else if (w === 3) { title = 'WALK + MOBILITY'; mins = 70; doRow('walk', 'Walk', '45 min, easy'); doRow('react', 'Reaction drills', '5 min: ball off a wall, ball drops'); doRow('stretch', 'Long stretch', '25 min: hips, hamstrings, shoulders'); }
   else { title = 'REST'; rest = true; }
-  if (TESTS[ds] && !opts.short) { doRow('test', TESTS[ds][0], TESTS[ds][1]); rest = false; }
+  if (TESTS[ds] && !opts.short) { rows.unshift({ kind: 'do', id: 'test', name: TESTS[ds][0], detail: TESTS[ds][1] }); title = TESTS[ds][0].toUpperCase() + ' + ' + title; rest = false; }
   let list = rows;
   if (opts.short) { const l = rows.filter(r => r.kind === 'lift'); if (l.length) { list = l.slice(0, 3); mins = 30; } }
   if (src && !opts.short && !ram && setsFor(4, ds) < 4) mins = Math.round(mins * .75 / 5) * 5;
@@ -283,7 +294,7 @@ function sessionFor(ds, opts = {}) {
 // auto: worked out by the app from logged data — never needs a tap.
 function checklistFor(ds) {
   const ph = phaseFor(ds), ram = isRam(ds), w = dow(ds);
-  const st = sunTimes(ds), ses = sessionFor(ds), it = [];
+  const st = sunTimes(ds), ses = sessionFor(ds, optsFor(ds)), early = !ram && (w === 3 || w === 0), it = [];
   const push = (id, time, label, sub, extra = {}) => it.push({ id, time, label, sub, group: 'DAY', ...extra });
   if (ph.id === 'before') {
     push('p1', '05:30', 'Weigh in', 'After the toilet, before water', { auto: 'weight' });
@@ -295,16 +306,16 @@ function checklistFor(ds) {
   push('m1', ram ? shift(st.fajr, -70) : '05:30', 'Weigh in', ram ? 'Reads 0.5–1kg high in Ramadan. Compare it only with other Ramadan mornings' : 'After the toilet, before water', { auto: 'weight' });
   menuFor(ds).forEach(m => push(m.id, m.time, m.title, m.detail, { meal: { cal: m.cal, p: m.p, f: m.f, c: m.c } }));
   push('s1', ram ? shift(st.maghrib, 55) : '09:05', 'Creatine, D3, multivitamin', 'Creatine 5g · D3 1,000–2,000 IU · multivitamin, with food', { group: 'SUPPLEMENTS' });
-  const pump = pumpFor(ds), stim = stimFor(ds);
+  const pump = !ses.sick && pumpFor(ds), stim = !ses.sick && stimFor(ds);
   if (pump || stim) push('s2', '18:15', stim ? 'Pump + ' + stim[0] + ' scoop stim' : 'Pump', [pump ? 'Pump ' + pump : '', stim ? 'Stim ' + stim[0] + ' scoop: ' + stim[1] : ''].filter(Boolean).join(' · '), { group: 'SUPPLEMENTS' });
-  if (!ses.rest) push('e2', ses.start, ses.title + ' · ~' + ses.mins + ' min', ram ? 'Finish right before iftar. Dizzy = stop and break the fast' : 'Fills in as you log sets in TRAIN', { auto: 'workout' });
+  if (ses.sick) push('e4', '17:00', 'Rest, no training', 'Water, sleep, light food. Not better in 3 days, or a high fever: see a doctor');
+  else if (!ses.rest) push('e2', ses.start, ses.title + ' · ~' + ses.mins + ' min', ram ? 'Finish right before iftar. Dizzy = stop and break the fast' : 'Fills in as you log sets in TRAIN', { auto: 'workout' });
   else push('e4', '17:00', 'Easy walk + 20 min mobility', 'Rest day. Batch-cook for the week');
   if (ses.lifts) push('e3', ram ? '21:30' : shift(ses.start, 90), 'Stretch, 10 min', 'Hips, hamstrings, chest, shoulders. Mild pull, never pain');
-  push('w1', '23:00', 'Water', ram ? 'Spread it from iftar to suhoor, no chugging' : 'Most of it before 6PM', { type: 'water', waterTarget: 2.5 });
-  push('n1', ram ? '22:15' : '22:30', 'Magnesium, screens off', 'Magnesium 200mg', { group: 'SUPPLEMENTS' });
-  push('n2', ram ? '22:30' : '23:15', 'Lights out', ram ? 'Then an hour more after Fajr, head raised' : (w === 3 || w === 0 ? 'Early one tonight: bed by 10PM' : 'Asleep by 11:30PM = 6 hours'));
-  const order = t => { const [h, m] = t.split(':').map(Number); return ((h * 60 + m) - 240 + 1440) % 1440; }; // the day starts at 4AM
-  return it.sort((a, b) => order(a.time) - order(b.time));
+  push('w1', early ? '21:45' : '23:00', 'Water', ram ? 'Spread it from iftar to suhoor, no chugging' : 'Most of it before 6PM', { type: 'water', waterTarget: 2.5 });
+  push('n1', ram ? '22:15' : early ? '21:30' : '22:30', 'Magnesium, screens off', 'Magnesium 200mg', { group: 'SUPPLEMENTS' });
+  push('n2', ram ? '22:30' : early ? '22:00' : '23:15', 'Lights out', ram ? 'Then an hour more after Fajr, head raised' : (early ? 'Early one tonight: 7.5 hours' : 'Asleep by 11:30PM = 6 hours'));
+  return it.sort((a, b) => dayMins(a.time) - dayMins(b.time));
 }
 const timesFor = ds => {
   if (!isRam(ds)) return { wakeTime: '05:30', eatingWindowStart: '09:00', lastMealTime: '14:00', eveningSessionTime: '19:00' };
@@ -319,7 +330,7 @@ const CURVE = [[START, 0, 0], ['2026-12-31', 1.4, 1.3], ['2027-01-17', 4.8, 4.3]
   ['2027-02-28', 11.5, 10.3], ['2027-03-08', 12.6, 11.2], ['2027-03-14', 13, 11.5], ['2027-03-21', 14.1, 12.5], [END, 14.8, 13]];
 function expectedWeight(ds, startKg) {
   if (!(startKg > 0)) return null;
-  const k = startKg / 102.5, x = ds < START ? START : ds > END ? END : ds;
+  const k = startKg / 102.5, h = keyDates().hold, cap = h < '2027-03-22' && ds > h ? h : ds, x = cap < START ? START : cap > END ? END : cap; // an early hold keeps the weight flat
   let i = 1; while (i < CURVE.length - 1 && x > CURVE[i][0]) i++;
   const a = CURVE[i - 1], b = CURVE[i], t = Math.min(1, Math.max(0, diff(a[0], x) / diff(a[0], b[0])));
   const lerp = n => startKg - (a[n] + (b[n] - a[n]) * t) * k;
@@ -374,12 +385,14 @@ export const forge = {
   nutritionContent() {
     const d = today(), ph = phaseFor(d), m = menuFor(d), t = macrosForDate(d);
     const line = x => '<div class="fg-row"><div><b>' + fmt(x.time) + ' · ' + x.title + '</b><span>' + x.detail + '</span></div><div class="fg-num">' + x.cal + '<span>' + x.p + 'P · ' + x.f + 'F · ' + x.c + 'C</span></div></div>';
-    const ladder = [['Cutting day', '1,300', 'The menu above'], ['Wednesday', '~600', 'Whey + egg · chicken + veg · yogurt'], ['Step 1', '~1,700', '+150g rice, 1 tbsp olive oil, 1 banana'], ['Step 2', '~2,000', '+ milk and oats in the evening whey'], ['Step 3', '~2,300', '+2 eggs, 150g potato']];
+    const ladder = [['Normal day', '1,300', 'Oats and eggs · chicken and rice · yogurt · whey'], ['Wednesday', '~600', 'Whey + egg · chicken + veg · yogurt'], ['Step 1', '~1,700', '+150g rice, 1 tbsp olive oil, 1 banana'], ['Step 2', '~2,000', '+ milk and oats in the evening whey'], ['Step 3', '~2,300', '+2 eggs, 150g potato']];
     return card('TODAY · ' + t.cal + ' CAL · ' + t.p + 'G PROTEIN', m.map(line).join(''), ph.color)
       + card('EASY SWAPS', '<p>Same calories, same job. All gentle on the gut.</p><div class="fg-row"><div><b>100g chicken</b><span>120g white fish or prawns · 100g turkey · 3 eggs</span></div></div><div class="fg-row"><div><b>100g cooked rice</b><span>150g potato · 2 slices sourdough · 35g oats</span></div></div><div class="fg-row"><div><b>200g Greek yogurt</b><span>400ml low-fat laban · 1 scoop whey</span></div></div>')
       + card('KEEP LOW', '<p>Protein bars (1 a week), beans, raw onion, broccoli, fizzy drinks, fried and creamy food. They are what sets off gas and burps.</p>', 'var(--accent2)')
       + card('HOW FOOD GOES UP', '<p>Used at Eid and in the final hold. The app switches by date.</p>' + ladder.map(r => '<div class="fg-row"><div><b>' + r[0] + '</b><span>' + r[2] + '</span></div><div class="fg-num">' + r[1] + '</div></div>').join(''))
-      + card('SHOPPING, ONE WEEK', '<p>~900g chicken breast · 14 eggs · 1.4kg Greek yogurt · 700g rice (raw ~250g) · oats · 7 bananas · carrots, zucchini, spinach · almonds · olive oil · whey</p>');
+      + card('SHOPPING, ONE WEEK', '<p>' + (isRam(d) && ph.id !== 'hold' ? '~1kg chicken or fish · 14 eggs · 1.4kg Greek yogurt · 300g raw rice · 300g oats · 21 dates · 560g berries · carrots, zucchini, spinach · olive oil · whey'
+        : ph.id === 'eid' || ph.id === 'hold' ? '~900g chicken breast · 14 to 28 eggs · 1.4kg Greek yogurt · 600g raw rice · 500g oats · 14 bananas · 2L milk · 1kg potatoes (from 2,300) · carrots, zucchini, spinach · almonds · olive oil · whey' + (isRam(d) ? ' · 21 dates · berries' : '')
+        : '~900g chicken breast · 14 eggs · 1.4kg Greek yogurt · 250g raw rice · 200g oats · 7 bananas · carrots, zucchini, spinach · almonds · olive oil · whey') + '</p>');
   },
 
   rulesContent() {
@@ -387,7 +400,10 @@ export const forge = {
     return r('STOP AND GET HELP', 'Chest pain, fainting, a racing heart that will not settle, or trouble breathing: emergency services.', 'var(--danger)')
       + r('SEE A DOCTOR', 'Vomiting after meals, burps that last for days, or pain in the upper right belly after eating. Fast weight loss raises gallstone risk.', 'var(--danger)')
       + r('AFTER A SLIP', 'The next day is a normal day. Never fast, skip meals or add training to make up for it.')
-      + r('FOOD', 'Meals finish by 2PM so training feels good. One scoop of whey after training is the only exception. Never under 1,300 except the planned Wednesday.')
+      + r('FOOD', isRam(today()) ? 'Eat between iftar and Fajr. Never skip suhoor, and open iftar slowly: dates, whey, water, then the main meal 50 minutes later. Never under 1,300.'
+        : ['eid', 'hold'].includes(phaseFor(today()).id) ? 'Finish every meal on the menu, even when you are not hungry. Meals finish by 2PM, plus the evening shake.'
+        : phaseFor(today()).id === 'light' ? 'Meals finish by 2PM, plus the evening whey. No low Wednesday this week. Never under 1,300.'
+        : 'Meals finish by 2PM so training feels good. The evening whey is the only exception. Never under 1,300 except the planned Wednesday.')
       + r('TRAINING', 'Stop every set 1–3 reps before failure. Tingling, numbness or pain shooting down a leg: that exercise is done for today.')
       + r('STIMULANTS', 'Half a scoop at most, Monday and Friday only, by 6:15PM, sipped. None in light weeks, Ramadan or Eid. No nicotine around training.')
       + r('WHILE FASTING', 'Faint, confused or heart racing: stop and break the fast. No hard running or boxing without water.', '#b388ff')

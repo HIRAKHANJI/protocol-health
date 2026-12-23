@@ -19,7 +19,7 @@ export function computeRadarMetrics(days) {
   const weights = gs(SK.weights) || [];
   const s = getSettings();
   const plan = getActivePlan();
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
 
   // Establish anchor — earliest date user actually started tracking
   // All behavioral axes only score days from anchor onward
@@ -113,7 +113,7 @@ export function computeRadarMetrics(days) {
   // Today is excluded — day is in-progress, can't score completion yet
   // Past fast days scored by food absence weighted by checklist completion
   const lightDaysMap = gs(SK.lightDays)||{};
-  const todayDateStr = dateToStr(new Date());
+  const todayDateStr = todayStr();
   let fastScheduled = 0, fastCompleted = 0;
   windowDates.forEach(ds => {
     if (!isPastTracked(ds)) return;
@@ -402,7 +402,7 @@ export function renderRadar() {
   // Legend — full labels with values
   // Show a note about data span when both windows would look the same
   const windowLabel = radarWindow === 7 ? '7-DAY' : '30-DAY';
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   const daysFromAnchor = (() => {
     if(!metrics._anchor) return 0;
     return Math.floor((now - strToDate(metrics._anchor)) / 86400000) + 1;

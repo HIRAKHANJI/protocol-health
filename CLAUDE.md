@@ -58,7 +58,7 @@ The app supports 7 plans — self-contained protocol objects that define workout
 
 **FORGE** — Dated block, 24 Dec 2026 → 31 Mar 2027 (v9.0.0, `plans/forge.js`). A *dated* plan: every number is a function of the date (`calForDate`, `macrosForDate`, `proteinFor`, `menuFor`, `checklistFor`, `sessionFor`, `timesFor`, `phaseFor`, `keyDates`, `expectedWeight`, `activityFor`). Phases: un-rust, build, light week, hard block, Ramadan (timing from calculated Fajr/Maghrib; start and Eid can shift ±3 days), Eid, final push, hold. Progression is replayed from `SK.trainLog` by `modules/progression.js`, never stored. Started only through `startForge()` / `applyForge()` in `components/shell.js`. Content is owner-approved and locked: discuss before changing it.
 
-> **Date rule (v9.0.0):** never read `settings.calories` or today's checklist to judge a date. Use `modules/day-core.js`: `planOnDate(ds)`, `dayChecklist(ds)`, `dayCeiling(ds)` / `dayCalTarget(ds)`, `dayProteinTarget(ds)`, `getValidCheckCompletion(ds)`, and `saveWeight(ds, kg)` for every weigh-in. `settings.planLog` (kept by `saveSettings`) dates every plan/ceiling change, so past days are judged by what applied then. Nothing may rewrite a past day at launch.
+> **Date rule (v9.0.0):** never read `settings.calories` or today's checklist to judge a date. Use `modules/day-core.js`: `planOnDate(ds)`, `dayChecklist(ds)`, `dayCeiling(ds)` / `dayCalTarget(ds)`, `dayProteinTarget(ds)`, `getValidCheckCompletion(ds)`, and `saveWeight(ds, kg)` for every weigh-in. `settings.planLog` (kept by `saveSettings`) dates every plan/ceiling change, so past days are judged by what applied then. Nothing may rewrite a past day at launch. The day turns over at 4AM: use `todayStr()` / `appNow()`, never `new Date()`, to ask what day it is.
 
 > **Plan Architecture Rule:** Each plan is a fully self-contained object in the `PLANS` constant in `app.html`. Adding a new plan = add one object to `PLANS` + two `<option>` elements (native select + custom dropdown). Nothing else in the codebase needs to change. `getActivePlan()` handles the rest.
 
@@ -253,7 +253,7 @@ Nothing else changes. `getActivePlan()` reads `settings.plan`, looks up `PLANS[s
 
 | File | Purpose |
 |------|---------|
-| `app.html` | App bootstrap — HTML, CSS, and the inline orchestration script (runInit + helpers that stay in classic scope). ~6,870 lines as of v9.0.0 (grew from 4,637 post-v6.0.0-refactor through Phases A–D / calibration + multi-day fasts + the v8.x audit-fix / recovery-control / engine-BETA releases + v8.9.0/v8.10.0 TEMP CUT plan). Plans, large function groups, shared components, and migrations load as ES modules — see Section 23. Zero build process, zero bundler, zero framework. |
+| `app.html` | App bootstrap — HTML, CSS, and the inline orchestration script (runInit + helpers that stay in classic scope). ~6,895 lines as of v9.0.0 (grew from 4,637 post-v6.0.0-refactor through Phases A–D / calibration + multi-day fasts + the v8.x audit-fix / recovery-control / engine-BETA releases + v8.9.0/v8.10.0 TEMP CUT plan). Plans, large function groups, shared components, and migrations load as ES modules — see Section 23. Zero build process, zero bundler, zero framework. |
 | `index.html` | Landing/product page. Links to `app.html`. |
 | `manifest.json` | PWA manifest. App name, icons, display mode (standalone = fullscreen), theme color. |
 | `sw.js` | Service Worker. Caches all app files after first load for offline use. Cache-first strategy. Current cache name: `protocol-health-v58`. Bump version on major deploys. |
@@ -658,7 +658,7 @@ Any output other than historical changelog references inside `.cl-ver` / `.cl-bo
 ```
 Repository:   github.com/HIRAKHANJI/protocol-health
 Live URL:     https://hirakhanji.github.io/protocol-health/
-App file:     app.html (bootstrap, ~6,870 lines as of v9.0.0; plans/modules/components load as ES modules — see Section 23)
+App file:     app.html (bootstrap, ~6,895 lines as of v9.0.0; plans/modules/components load as ES modules — see Section 23)
 Landing:      index.html (product page)
 PWA files:    manifest.json, sw.js, PH_LOGO_192.png, PH_LOGO_512.png
 
@@ -933,7 +933,7 @@ As of v6.0.0 the app is a modular ES-module PWA, not a single-file app. Zero bui
 
 ```
 /
-├── app.html                  # Bootstrap: HTML + CSS + inline orchestration script (~6,870 lines as of v9.0.0)
+├── app.html                  # Bootstrap: HTML + CSS + inline orchestration script (~6,895 lines as of v9.0.0)
 ├── index.html                # Landing page (not the app entry point — that's app.html)
 ├── manifest.json             # PWA manifest
 ├── sw.js                     # Service worker (cache list covers every module file)
@@ -1174,7 +1174,7 @@ Approximate targets. Exceeding them is a hint to split, not a failure.
 
 | File | Target | Actual (v9.0.0) | Status |
 |------|--------|-----------------|--------|
-| `app.html` | ≤ 6,500 lines | ~6,870 | ⚠ marginally over soft limit; ok pending v8.4+ engine split |
+| `app.html` | ≤ 6,500 lines | ~6,895 | ⚠ marginally over soft limit; ok pending v8.4+ engine split |
 | Any `plans/*.js` | ≤ 800 lines | max 672 (cycle) | ✓ |
 | Any `modules/*.js` | ≤ 1,000 lines | max 964 (calibration) | ⚠ approaching limit |
 | Any `components/*.js` | ≤ 600 lines | max 635 (fast-window) | ⚠ over soft limit |

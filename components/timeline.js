@@ -16,7 +16,7 @@ export function dayDone(ds) {
   return { done: items.filter(i => isItemDone(i, ds, log)).length, total: items.length };
 }
 // Ticking a meal writes its food entry; unticking removes exactly that entry.
-export function setItemDone(ds, id, on, noFood) {
+export function setItemDone(ds, id, on) {
   const item = dayChecklist(ds).find(i => i.id === id);
   if (!item || item.auto || item.type === 'water') return;
   const log = getDayLog(ds), checks = Object.assign({}, log.checks || {});
@@ -25,7 +25,8 @@ export function setItemDone(ds, id, on, noFood) {
   if (item.meal) {
     const fl = gs(SK.foodLog) || {}, key = mealId(ds, id);
     const list = (fl[ds] || []).filter(e => e.id !== key);
-    if (on && !noFood) list.push({ id: key, name: item.label, calories: item.meal.cal, protein: item.meal.p, fat: item.meal.f, carbs: item.meal.c, notes: '', ts: Date.now() });
+    if (!on) list.forEach(e => { if (e.for === id) delete e.for; });
+    if (on && !list.some(e => e.for === id)) list.push({ id: key, name: item.label, calories: item.meal.cal, protein: item.meal.p, fat: item.meal.f, carbs: item.meal.c, notes: '', ts: Date.now() });
     if (list.length) fl[ds] = list; else delete fl[ds];
     ss(SK.foodLog, fl);
   }
@@ -38,9 +39,22 @@ export function tlTap(id) {
   if (item.auto === 'workout') { goTab('workouts'); return; }
   if (item.auto === 'weight') { quickEdit('weight'); return; }
   if (item.type === 'water') { addWater(.25); return; }
+  if (item.meal && swapFor(ds, id)) { openFoodModal(); return; } // typed by hand: edit it there, never drop it on a tap
   setItemDone(ds, id, !isItemDone(item, ds)); refresh(!!item.meal);
 }
-export function tlOther(id) { const ds = todayStr(); setItemDone(ds, id, true, true); refresh(true); openFoodModal(); }
+// "Ate something else": the meal only counts once something is added in the food window.
+let _swap = null;
+export function tlOther(id) { _swap = { ds: todayStr(), id }; openFoodModal(); }
+export function endSwap() { _swap = null; }
+export function swapMeal(ds) {
+  if (!_swap || _swap.ds !== ds) return null;
+  const { id } = _swap; saveDayLogField(ds, { checks: { ...(getDayLog(ds).checks || {}), [id]: true } });
+  setTimeout(() => refresh(false)); return id;
+}
+export function swapFor(ds, id) {
+  const l = ((gs(SK.foodLog) || {})[ds] || []).filter(e => e.for === id);
+  return l.length ? { name: l.map(e => e.name).join(', '), cal: l.reduce((a, e) => a + (Number(e.calories) || 0), 0) } : null;
+}
 const mins = t => { const [h, m] = t.split(':').map(Number); return ((h * 60 + m) - 240 + 1440) % 1440; };
 const nowMins = () => { const d = new Date(); return ((d.getHours() * 60 + d.getMinutes()) - 240 + 1440) % 1440; };
 export function tlCatchUp() {
@@ -58,7 +72,8 @@ export function renderTimeline(box) {
   const ds = todayStr(), items = dayChecklist(ds), log = getDayLog(ds), now = nowMins();
   box.dataset.renderedFor = ds;
   const open = items.filter(i => !isItemDone(i, ds, log));
-  const due = open.filter(i => i.type !== 'water' && mins(i.time) <= now), next = due.length ? due[due.length - 1] : open.find(i => i.type !== 'water');
+  // a weigh-in missed this morning cannot be made up later today
+  const due = open.filter(i => i.type !== 'water' && mins(i.time) <= now && !(i.auto === 'weight' && now - mins(i.time) > 180)), next = due.length ? due[due.length - 1] : open.find(i => i.type !== 'water' && mins(i.time) > now);
   const lateN = due.filter(i => !i.auto).length;
   let h = '';
   if (next) {
@@ -68,8 +83,8 @@ export function renderTimeline(box) {
       + (lateN > 1 ? '<button class="tl-catch" onclick="tlCatchUp()">I did all ' + lateN + ' up to now</button>' : '') + '</div>';
   } else h += '<div class="tl-now all"><h3>Everything done</h3><p>Water, then sleep.</p></div>';
   h += '<div class="tl-list">' + items.filter(i => i.type !== 'water').map(i => {
-    const d = isItemDone(i, ds, log);
-    return '<button class="tl-i' + (d ? ' done' : '') + (next && i.id === next.id ? ' cur' : '') + (i.auto ? ' auto' : '') + '" data-id="' + i.id + '" onclick="tlTap(\'' + i.id + '\')"><span class="tl-t">' + formatTime(i.time) + '</span><span class="tl-c">✓</span><span class="tl-b"><b>' + i.label + '</b>' + (d ? '' : '<i>' + i.sub + '</i>') + '</span>' + (i.meal ? '<span class="tl-k">' + i.meal.cal + '</span>' : i.auto ? '<span class="tl-k">auto</span>' : '') + '</button>';
+    const d = isItemDone(i, ds, log), sw = d && i.meal && swapFor(ds, i.id);
+    return '<button class="tl-i' + (d ? ' done' : '') + (next && i.id === next.id ? ' cur' : '') + (i.auto ? ' auto' : '') + '" data-id="' + i.id + '" onclick="tlTap(\'' + i.id + '\')"><span class="tl-t">' + formatTime(i.time) + '</span><span class="tl-c">✓</span><span class="tl-b"><b>' + (sw ? esc(sw.name) : i.label) + '</b>' + (d ? '' : '<i>' + i.sub + '</i>') + '</span>' + (i.meal ? '<span class="tl-k">' + (sw ? sw.cal : i.meal.cal) + '</span>' : i.auto ? '<span class="tl-k">auto</span>' : '') + '</button>';
   }).join('') + '</div>';
   box.innerHTML = h;
   const v = dayDone(ds), pct = v.total ? Math.round(v.done / v.total * 100) : 0;

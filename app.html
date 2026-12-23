@@ -48,7 +48,7 @@ button { font-family:inherit; }
 .top-n { font-family:'Bebas Neue',sans-serif; font-size:1.35rem; letter-spacing:2.5px; color:var(--accent); line-height:1; }
 .top-p { margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; background:none; border:1px solid var(--border); border-radius:20px; padding:8px 13px; font-family:'DM Mono',monospace; font-size:.68rem; color:var(--text); cursor:pointer; white-space:nowrap; min-height:42px; }
 .top-s { flex:0 0 42px; height:42px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:1.1rem; cursor:pointer; }
-.nav { position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; background:rgba(14,14,14,.97); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
+.nav { position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; background:#0e0e0e; border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
 .nav-b { flex:1; min-height:58px; background:none; border:none; color:#8a8a8a; font-family:'DM Mono',monospace; font-size:.64rem; letter-spacing:.5px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
 .nav-b i { font-style:normal; font-size:1rem; line-height:1; }
 .nav-b.on { color:var(--accent); }
@@ -136,6 +136,9 @@ button { font-family:inherit; }
 .tr-step .ghost { background:none; border:none; font-size:.82rem; text-decoration:underline; padding:0 8px; }
 .tr-lv { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:.76rem; color:#8a8a8a; font-family:'DM Mono',monospace; }
 .tr-lv button { min-height:40px; padding:0 10px; background:none; border:none; color:#a5a5a5; font-size:.78rem; text-decoration:underline; cursor:pointer; }
+.tr-ed { min-height:44px; padding:0 12px; margin-top:10px; background:none; border:1px solid var(--border); border-radius:9px; color:var(--text); font-size:.8rem; cursor:pointer; }
+.tr-ed em { font-style:normal; color:#959595; margin-left:8px; }
+.field-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .tr-lv button:disabled { opacity:.3; }
 .tr-do { width:100%; display:flex; gap:12px; align-items:flex-start; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; color:var(--text); cursor:pointer; }
 .tr-do b { display:block; font-weight:500; font-size:.96rem; }
@@ -649,8 +652,8 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 .snack-note { font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--muted); margin-top:2px; }
 
 /* UPDATE BANNER */
-.update-banner { position:fixed; top:0; left:0; right:0; z-index:9999; background:var(--surface2); border-bottom:1px solid var(--accent); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; transform:translateY(-100%); transition:transform 0.3s ease; }
-.update-banner.visible { transform:translateY(0); }
+.update-banner { position:fixed; bottom:calc(70px + env(safe-area-inset-bottom)); left:12px; right:12px; z-index:900; background:var(--surface2); border:1px solid var(--accent); border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; visibility:hidden; opacity:0; transition:opacity 0.3s ease; }
+.update-banner.visible { visibility:visible; opacity:1; }
 .update-banner-text { flex:1; }
 .update-banner-ver { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; color:var(--accent); letter-spacing:1px; line-height:1; }
 .update-banner-msg { font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--muted); letter-spacing:0.5px; margin-top:3px; }
@@ -771,14 +774,14 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   </div>
   <button class="update-banner-close" onclick="dismissUpdate()">OK</button>
 </div>
-<div class="update-banner" id="backupReminder" style="border-bottom-color:var(--accent2)">
+<div class="update-banner" id="backupReminder" style="border-color:var(--accent2)">
   <div class="update-banner-text">
     <div class="update-banner-ver" style="color:var(--accent2)">BACKUP REMINDER</div>
     <div class="update-banner-msg" id="backupReminderMsg">Your data hasn't been backed up recently. Tap BACKUP to save a file.</div>
   </div>
   <div style="display:flex;gap:6px;flex-shrink:0">
     <button class="update-banner-close" style="border-color:var(--accent2);color:var(--accent2)" onclick="dismissBackupReminder();backupData()">BACKUP</button>
-    <button class="update-banner-close" onclick="dismissBackupReminder()">LATER</button>
+    <button class="update-banner-close" onclick="snoozeBackupReminder()">LATER</button>
   </div>
 </div>
 
@@ -1692,7 +1695,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   window.changeMonth = Calendar.changeMonth;
   window.calendarToToday = Calendar.calendarToToday;
   window.stashModalFields = Calendar.stashModalFields;
-  window.modalToggle = Calendar.modalToggle;
+  window.modalToggle = Calendar.modalToggle; window.modalAll = Calendar.modalAll; window.stashModalFields = Calendar.stashModalFields;
   window.renderCalendar = Calendar.renderCalendar;
   window.openDayModal = Calendar.openDayModal;
   window.toggleModalCheck = Calendar.toggleModalCheck;
@@ -2004,7 +2007,7 @@ const SK = {
 // Major (+1.0.0): new plan, core system rework, new tab. Popup shown.
 // CACHE_NAME in sw.js still bumps on every deploy independently.
 const APP_VERSION = '9.0.0';
-const APP_VERSION_MSG = 'New look: four tabs, tap your day in order. New plan FORGE (24 Dec to 31 Mar) that sets food, training and weights by itself. Your data is safe.';
+const APP_VERSION_MSG = 'New look with four tabs, and a new 14-week plan ready to start. Your data is safe.';
 // Expose to window so migrations/runner.js (ES module) can read it for auto-backup metadata.
 window.APP_VERSION = APP_VERSION;
 
@@ -2094,7 +2097,9 @@ function gs(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { ret
 // ss (set storage): safely JSON-stringifies and writes to localStorage + mirrors to IndexedDB.
 function ss(k,v) { try { localStorage.setItem(k, JSON.stringify(v)); idbPut(k, v); return true; } catch(e) { if(e.name==='QuotaExceededError'||e.code===22) { if(typeof showAlert==='function') showAlert('Storage is full. Your data may not be saved. Back up now and clear old data.'); } else if(typeof showAlert==='function') showAlert('That could not be saved on this phone. Back up now, then reload the app.'); return false; } }
 // todayStr: returns today as "YYYY-MM-DD" — the universal date format used everywhere in the app.
-function todayStr() { return dateToStr(new Date()); }
+// v9.0.0: the day turns over at 4AM, not midnight, so ticks made before bed land on the day they belong to.
+function todayStr() { return dateToStr(appNow()); }
+function appNow() { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); return d; }
 // dateToStr: converts a JS Date object to "YYYY-MM-DD" string, handling timezone correctly.
 function dateToStr(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 // strToDate: parses "YYYY-MM-DD" back to a JS Date (local time, not UTC — avoids off-by-one day bugs).
@@ -2227,7 +2232,7 @@ function getAvgActualCalories(days) {
   const fd = gs(SK.fastDays) || {};
   const ld = gs(SK.lightDays) || {};
   let sum = 0, count = 0;
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   for(let i = 0; i < days; i++) {
     const d = new Date(now); d.setDate(d.getDate() - i);
     const ds = dateToStr(d);
@@ -2259,7 +2264,7 @@ function getDayMacros(dateStr) {
 function isWeightStalling() {
   const weights = gs(SK.weights) || [];
   if(weights.length < 4) return false;
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   const cutoff = new Date(now); cutoff.setDate(cutoff.getDate() - 14);
   const window14 = weights.filter(w => strToDate(w.date) >= cutoff);
   if(window14.length < 3) return false;
@@ -2340,7 +2345,7 @@ function computeMacros(dateStr) {
       // Need 4+ data days for satiety signal
       const fd = gs(SK.fastDays) || {};
       let dataDays = 0;
-      const now = new Date(); now.setHours(0,0,0,0);
+      const now = appNow(); now.setHours(0,0,0,0);
       for(let i = 0; i < 7; i++) {
         const d = new Date(now); d.setDate(d.getDate() - i);
         const ds = dateToStr(d);
@@ -2417,6 +2422,7 @@ function addFoodEntry(dateStr, name, calories, protein, carbs, fat, notes) {
   if(!isNaN(pVal) && pVal > 0) entry.protein = pVal;
   if(!isNaN(cVal) && cVal > 0) entry.carbs = cVal;
   if(!isNaN(fVal) && fVal > 0) entry.fat = fVal;
+  const _sw = swapMeal(dateStr); if(_sw) entry.for = _sw; // eaten instead of a menu meal
   fl[dateStr].push(entry);
   ss(SK.foodLog, fl);
   updateFoodLibrary(name.trim(), parseInt(calories) || 0, pVal > 0 ? pVal : null, cVal > 0 ? cVal : null, fVal > 0 ? fVal : null);
@@ -2450,13 +2456,15 @@ function addFoodEntry(dateStr, name, calories, protein, carbs, fat, notes) {
 function removeFoodEntry(dateStr, entryId) {
   const fl = gs(SK.foodLog) || {};
   if(!fl[dateStr]) return;
+  const gone = fl[dateStr].find(e => e.id === entryId) || {};
   fl[dateStr] = fl[dateStr].filter(e => e.id !== entryId);
   if(!fl[dateStr].length) delete fl[dateStr];
   ss(SK.foodLog, fl);
   if (typeof unbreakFast === 'function') unbreakFast(entryId);
   // a meal ticked on the timeline owns its food entry: removing one unticks the other
-  if (String(entryId).startsWith('meal_')) {
-    const c = Object.assign({}, getDayLog(dateStr).checks || {}); c[entryId.split('_').pop()] = false;
+  const owner = String(entryId).startsWith('meal_') ? entryId.split('_').pop() : gone.for && !(fl[dateStr] || []).some(e => e.for === gone.for) ? gone.for : null;
+  if (owner) {
+    const c = Object.assign({}, getDayLog(dateStr).checks || {}); c[owner] = false;
     saveDayLogField(dateStr, { checks: c });
     if (dateStr === todayStr()) renderTodayChecklist();
     dispatch('DAY_SAVED');
@@ -2498,6 +2506,7 @@ function openFoodModal() {
   setTimeout(() => document.getElementById('foodModalNameInput').focus(), 200);
 }
 function closeFoodModal() {
+  endSwap();
   document.getElementById('foodModalOverlay').classList.remove('active');
   document.getElementById('foodModalSuggestions').classList.remove('visible');
 }
@@ -2920,15 +2929,19 @@ function checkBackupReminder() {
   const lastBackup = gs(SK.backupTs);
   const now = Date.now();
   const sevenDays = 7 * 24 * 60 * 60 * 1000;
+  if((getSettings().backupSnooze || 0) > now) return;
 
   if(!lastBackup || (now - parseInt(lastBackup)) > sevenDays) {
     const daysSince = lastBackup ? Math.floor((now - parseInt(lastBackup)) / (24*60*60*1000)) : null;
     const msg = daysSince ? `Last backup was ${daysSince} days ago. Tap BACKUP to save a file.` : `You've never backed up. Tap BACKUP to save your data.`;
     document.getElementById('backupReminderMsg').textContent = msg;
-    setTimeout(() => document.getElementById('backupReminder').classList.add('visible'), 2000);
+    // one message at a time: the update note goes first
+    setTimeout(() => { if(!document.getElementById('updateBanner').classList.contains('visible')) document.getElementById('backupReminder').classList.add('visible'); }, 2000);
   }
 }
 
+// LATER means tomorrow, not the next time the app opens.
+function snoozeBackupReminder() { const s = getSettings(); s.backupSnooze = Date.now() + 24 * 3600 * 1000; saveSettings(s); dismissBackupReminder(); }
 function dismissBackupReminder() {
   document.getElementById('backupReminder').classList.remove('visible');
 }
@@ -3100,7 +3113,7 @@ function switchTab(id) {
 
 // Set the day name in the header immediately on load
 const FULL_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-document.getElementById('todayDayName').textContent = FULL_DAYS[new Date().getDay()];
+document.getElementById('todayDayName').textContent = FULL_DAYS[appNow().getDay()];
 
 // isFastDay: checks if a given dateStr is marked as a water fast in storage
 // v8.1.0: an active fast session covering TODAY keeps today in fast
@@ -3117,7 +3130,7 @@ document.getElementById('todayDayName').textContent = FULL_DAYS[new Date().getDa
 // TODAY tab to flip to fast protocol immediately.
 function isFastDay(dateStr) {
   if (dateStr === todayStr() && typeof getActiveSession === 'function') {
-    if (getActiveSession()) return true;
+    const a = getActiveSession(); if (a && dateToStr(new Date(a.start)) <= dateStr) return true;
   }
   return !!(gs(SK.fastDays)||{})[dateStr];
 }
@@ -3296,6 +3309,7 @@ function toggleSickDay(dateStr, checked) {
   if (todayBox && dateStr === todayStr()) todayBox.checked = !!checked;
   if (modalBox) modalBox.checked = !!checked;
   dispatch('DAY_SAVED');
+  if (dateStr === todayStr()) { renderTodayChecklist(); if (getActivePlan().sessionFor) renderTrainer(); }
 }
 
 // getValidCheckCompletion + the past-day checklist rules live in modules/day-core.js (v9.0.0).
@@ -3436,7 +3450,7 @@ function updateDurationBar() {
     return;
   }
   const start = strToDate(sched.startDate);
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   const elapsed = Math.max(0, Math.floor((now - start)/86400000));
   const dayNum = Math.min(elapsed + 1, sched.totalDays); // cap at total — don't show DAY N+1/N
   const pct = sched.totalDays > 0 ? Math.min(100, Math.round((elapsed/sched.totalDays)*100)) : 0;
@@ -3505,7 +3519,7 @@ function updateProjection() {
 
   // Count fast/light days in next 7 days from today
   const lightDays = gs(SK.lightDays)||{};
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   let fastDaysAhead = 0;
   let lightDaysAhead = 0;
   let eatingDaysAhead = 0;
@@ -3519,7 +3533,7 @@ function updateProjection() {
 
   // Compliance modifier: use last 7 calendar days, not weight entry window
   // Now includes calorie compliance: if food log shows over-ceiling, penalise that day
-  const now7 = new Date(); now7.setHours(0,0,0,0);
+  const now7 = appNow(); now7.setHours(0,0,0,0);
   const recentLogs = [];
   for(let i=1;i<=7;i++){ // completed days only: this morning's empty checklist is not a miss
     const d=new Date(now7); d.setDate(d.getDate()-i);
@@ -3630,7 +3644,7 @@ function updateProjection() {
 
 function buildWeekGrid() {
   const grid = document.getElementById('weekGrid');
-  const today = new Date().getDay();
+  const today = appNow().getDay();
   const plan = getActivePlan();
   grid.innerHTML = '';
   DAYS_SHORT.forEach((d,i)=>{
@@ -3754,7 +3768,7 @@ function renderWorkouts() {
     }
   }
   container.innerHTML = plan.workoutContent(s);
-  const todayDay = DAYS_SHORT[new Date().getDay()]; // 'SUN','MON', etc.
+  const todayDay = DAYS_SHORT[appNow().getDay()]; // 'SUN','MON', etc.
   container.querySelectorAll('.workout-card').forEach(card=>{
     const h = card.querySelector('.workout-card-header');
     const body = card.querySelector('.workout-body');
@@ -3781,7 +3795,7 @@ function toggleWorkout(header) {
 // Each exercise row has a checkbox. States stored in dayLogs[today].workoutChecks.
 
 function toggleWorkoutEx(el) {
-  const todayDay = DAYS_SHORT[new Date().getDay()];
+  const todayDay = DAYS_SHORT[appNow().getDay()];
   // v8.10.9: only today's cards are tickable here (past days: use the day
   // modal on MONTHS). Ticks on other days' cards looked saved but were dropped.
   const _card = el.closest('.workout-card');
@@ -3833,7 +3847,7 @@ function loadWorkoutChecks() {
 function updateWorkoutProgress() {
   const container = document.getElementById('workoutProgressBar');
   if(!container) return;
-  const todayDay = DAYS_SHORT[new Date().getDay()];
+  const todayDay = DAYS_SHORT[appNow().getDay()];
   let total = 0, done = 0;
   const sessions = {};
   document.querySelectorAll('.workout-card').forEach(card => {
@@ -3920,7 +3934,7 @@ function renderTrackFoodLog() {
   if(!container) return;
   const fl = gs(SK.foodLog) || {};
   // Collect last 7 days with food data, sorted newest first
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   const days = [];
   for(let i = 0; i < 7; i++) {
     const d = new Date(now); d.setDate(d.getDate() - i);
@@ -4984,7 +4998,7 @@ function calcDuration() {
   const tgtDateStr = document.getElementById('settingTargetDate').value;
   if(isNaN(totalDays) && tgtDateStr) {
     // Calculate days from start date (not today) so end date = startDate + totalDays is correct
-    const fromDate = startDateStr ? strToDate(startDateStr) : new Date();
+    const fromDate = startDateStr ? strToDate(startDateStr) : appNow();
     fromDate.setHours(0,0,0,0);
     const tgtD = strToDate(tgtDateStr);
     totalDays = Math.round((tgtD - fromDate) / 86400000);
@@ -5674,7 +5688,7 @@ function calcAdjust() {
   const remainDays = remainKg === 0 ? 0 : (useRate > 0 ? Math.min(730, Math.ceil(remainKg / useRate)) : 730);
   const kgPerWeek  = parseFloat((useRate * 7).toFixed(2));
 
-  const endD = new Date();
+  const endD = appNow();
   endD.setDate(endD.getDate() + remainDays);
   const endDateStr = endD.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 
@@ -5732,7 +5746,7 @@ function confirmAdjust() {
   if(!sched) return;
 
   // Rebuild days array from today forward for remainDays
-  const today0 = new Date(); today0.setHours(0,0,0,0);
+  const today0 = appNow(); today0.setHours(0,0,0,0);
   const newDays = [...(sched.days||[]).filter(d => d < dateToStr(today0))];
   for(let i=0;i<adj.remainDays;i++){
     const d = new Date(today0); d.setDate(d.getDate()+i);
@@ -6301,6 +6315,7 @@ function _commitBackupRestore(backup, keys, exported) {
   const notes = [];
   if (skippedKeys.length) notes.push(skippedKeys.length + ' unknown part(s) skipped');
   if (rejectedKeys.length) notes.push('damaged, so not restored: ' + rejectedKeys.join(', '));
+  ss(SK.backupTs, Date.now()); // the file just restored is a backup
   // Restart instead of patching the open screens: half-refreshed Settings fields
   // used to overwrite the restored values at the next CONFIRM.
   _reloadAfterAlert = true;
@@ -6630,9 +6645,9 @@ document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible') {
     const _cl = document.getElementById('todayChecklistContainer');
     const _dateChanged = !!(_cl && _cl.dataset.renderedFor && _cl.dataset.renderedFor !== todayStr());
-    if (_dateChanged && typeof dispatch === 'function') { try { calendarToToday(); trainerNewDay(); recomputeAndApplyTDEE(); dispatch('PLAN_CHANGED'); } catch (e) { console.warn('[resume]', e); } }
+    if (_dateChanged && typeof dispatch === 'function') { try { calendarToToday(); trainerReset(); recomputeAndApplyTDEE(); dispatch('PLAN_CHANGED'); } catch (e) { console.warn('[resume]', e); } }
     // Refresh today label
-    document.getElementById('todayDayName').textContent = FULL_DAYS[new Date().getDay()];
+    document.getElementById('todayDayName').textContent = FULL_DAYS[appNow().getDay()];
     // Refresh TODAY tab checklist and fast UI in case date changed (midnight crossover)
     renderTodayChecklist();
     updateFastUI();

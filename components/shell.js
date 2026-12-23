@@ -27,7 +27,7 @@ const n1 = x => Math.round(x * 10) / 10;
 export function renderQuick() {
   const ds = todayStr(), plan = getActivePlan(), log = getDayLog(ds), pill = document.getElementById('phasePill');
   if (pill) {
-    if (plan.dated) { const ph = plan.phaseFor(ds), d = plan.dayOf(ds); pill.textContent = ph.name + (d.n >= 1 && d.n <= d.total ? ' · day ' + d.n + '/' + d.total : ''); pill.style.color = ph.color; pill.style.borderColor = ph.color; }
+    if (plan.dated) { const ph = plan.phaseFor(ds), d = plan.dayOf(ds); pill.textContent = ph.name + (d.n >= 1 && d.n <= d.total ? ' · ' + d.n + '/' + d.total : ''); pill.style.color = ph.color; pill.style.borderColor = ph.color; }
     else { pill.textContent = plan.badge || plan.name; pill.style.color = ''; pill.style.borderColor = ''; }
   }
   const box = document.getElementById('quickTiles'); if (!box) return;
@@ -36,8 +36,8 @@ export function renderQuick() {
   const wt = (gs(SK.weights) || []).find(x => x.date === ds);
   const tile = (cls, lab, val, sub, pct, act, extra) => '<div class="qt ' + cls + '"><button class="qt-m" onclick="' + act + '"><span class="qt-l">' + lab + '</span><span class="qt-v">' + val + '</span><span class="qt-s">' + sub + '</span>' + (pct == null ? '' : '<span class="qt-bar"><i style="width:' + Math.max(0, Math.min(100, Math.round(pct * 100))) + '%"></i></span>') + '</button>' + (extra || '') + '</div>';
   const over = m.calories > cal * 1.03 && plan.goalMode !== 'bulk';
-  box.innerHTML = tile('wide' + (over ? ' over' : ''), 'FOOD', m.calories + '<em>/ ' + (fast ? 0 : cal) + '</em>', fast ? 'fast day' : Math.round(m.protein) + 'g of ' + prot + 'g protein', fast ? null : m.calories / cal, 'openFoodModal()')
-    + tile('wide' + (w >= wT ? ' ok' : ''), 'WATER', n1(w) + '<em>/ ' + wT + 'L</em>', 'tap for +250ml', w / wT, 'addWater(.25)', w > 0 ? '<button class="qt-x" aria-label="Remove 250ml" onclick="addWater(-.25)">−</button>' : '')
+  box.innerHTML = tile('wide' + (over ? ' over' : ''), 'FOOD', m.calories + '<em>/ ' + (fast ? 0 : cal) + '</em>', fast ? 'fast day' : Math.round(m.protein) + 'g of ' + prot + 'g' + (plan.dated ? '+' : '') + ' protein', fast ? null : m.calories / cal, 'openFoodModal()')
+    + tile('wide' + (w >= wT ? ' ok' : ''), 'WATER', n1(w) + '<em>/ ' + wT + 'L</em>', 'tap for +500ml', w / wT, 'addWater(.5)', w > 0 ? '<button class="qt-x" aria-label="Remove 250ml" onclick="addWater(-.25)">−</button>' : '')
     + tile(wt ? 'ok' : '', 'WEIGHT', wt ? wt.weight : '–', wt ? 'kg today' : 'tap to log', null, "quickEdit('weight')")
     + tile(log.sleepH ? 'ok' : '', 'SLEEP', log.sleepH ? n1(log.sleepH) + 'h' : '–', log.sleepH ? 'last night' : 'tap to log', null, "quickEdit('sleep')")
     + tile(log.steps ? 'ok' : '', 'STEPS', log.steps ? (log.steps >= 1000 ? n1(log.steps / 1000) + 'k' : log.steps) : '–', log.steps ? 'today' : 'tap to log', null, "quickEdit('steps')");
@@ -116,9 +116,9 @@ export function leaveForge(newKey) {
 // ─── ROADMAP ─────────────────────────────────────────────────────────────────
 const sd = ds => strToDate(ds).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 export function setKeyDate(which, v) {
-  const s = getSettings(); s[which] = v || null; saveSettings(s);
+  const s = getSettings(), prev = s[which]; s[which] = v || null; saveSettings(s);
   const k = PLANS.forge.keyDates(), got = which === 'ramadanStart' ? k.ram : k.eid;
-  if (v && got !== v) showAlert('That date is more than 3 days from the forecast, so it was not used. Check the month and year.');
+  if (v && got !== v) { s[which] = prev || null; saveSettings(s); showAlert('That date is more than 3 days from the forecast, so nothing was changed. Check the month and year.'); }
   dispatch('PLAN_CHANGED'); renderRoadmap();
 }
 export function startHold() {
@@ -139,13 +139,14 @@ export function renderRoadmap() {
   }
   const kg = planStartKg(plan), s = getSettings(), list = plan.phases(), k = plan.keyDates();
   let h = '';
+  if (td > plan.end) { const w0 = planStartKg(plan), w1 = getLatestWeight(); h += '<div class="fg-card" style="border-left:3px solid var(--accent)"><div class="fg-card-t">FINISHED</div><h3 class="fg-h">' + (w0 && w1 ? w0 + ' → ' + w1 + 'kg' : 'Block done') + '</h3><p>Keep eating and training like the last week of the hold until you pick the next plan in Settings.</p></div>'; }
   list.forEach(p => {
     const now = td >= p.from && td <= p.to, past = td > p.to, ex = kg ? plan.expectedWeight(p.to, kg) : null;
     const lo = plan.calForDate(p.from), hi = plan.calForDate(p.to), c = p.id === 'hold' ? lo + ' → ' + hi : String(p.id === 'eid' ? lo : Math.max(lo, hi));
     h += '<div class="rm' + (now ? ' now' : past ? ' past' : '') + '" style="--c:' + p.color + '"><div class="rm-d">' + sd(p.from) + ' – ' + sd(p.to) + (now ? '<b>YOU ARE HERE</b>' : '') + '</div><div class="rm-n">' + p.name + '</div><p>' + p.note + '</p><div class="rm-k"><span>' + c + ' cal' + (['unrust', 'build', 'hard', 'final'].includes(p.id) ? ' · Wed ~600' : '') + '</span>' + (ex ? '<span>ends ~' + ex.low + (ex.high !== ex.low ? '–' + ex.high : '') + 'kg</span>' : '') + '</div></div>';
   });
   h += '<div class="fg-card"><div class="fg-card-t">RAMADAN AND EID DATES</div><p>Forecast dates. If the moon moves them, change them here and everything follows.</p><div class="rm-dates"><label>First fasting day<input type="date" value="' + k.ram + '" onchange="setKeyDate(\'ramadanStart\',this.value)"></label><label>Eid<input type="date" value="' + k.eid + '" onchange="setKeyDate(\'eidDate\',this.value)"></label></div></div>';
-  h += '<div class="fg-card"><div class="fg-card-t">REACHED YOUR WEIGHT EARLY?</div><p>' + (s.holdFrom ? 'Hold started ' + sd(s.holdFrom) + '.' : 'Start eating up to maintenance now instead of on 22 March.') + '</p>' + (s.holdFrom ? '<button class="tl-alt" onclick="undoHold()">undo</button>' : '<button class="tl-alt" onclick="startHold()">start the hold now</button>') + '</div>';
+  if (s.holdFrom || td < '2027-03-22') h += '<div class="fg-card"><div class="fg-card-t">REACHED YOUR WEIGHT EARLY?</div><p>' + (s.holdFrom ? 'Hold started ' + sd(s.holdFrom) + '.' : 'Start eating up to maintenance now instead of on 22 March.') + '</p>' + (s.holdFrom ? '<button class="tl-alt" onclick="undoHold()">undo</button>' : '<button class="tl-alt" onclick="startHold()">start the hold now</button>') + '</div>';
   box.innerHTML = h;
 }
 

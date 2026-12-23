@@ -21,7 +21,7 @@ function _esc(s) {
 
 export function openExport() {
   // Default range: schedule start (or first logged date) to today
-  const to = new Date();
+  const to = appNow();
   const _sched = gs(SK.schedule);
   const _s = getSettings();
   const _dl = gs(SK.dayLogs)||{};
@@ -33,7 +33,7 @@ export function openExport() {
   if(_schedStart) _fromStr = _schedStart;
   else if(_settingsStart) _fromStr = _settingsStart;
   else if(_firstLog) _fromStr = _firstLog;
-  if(!_fromStr) { const f = new Date(); f.setDate(f.getDate()-30); _fromStr = dateToStr(f); }
+  if(!_fromStr) { const f = appNow(); f.setDate(f.getDate()-30); _fromStr = dateToStr(f); }
   document.getElementById('exportFrom').value = _fromStr;
   document.getElementById('exportTo').value = dateToStr(to);
   document.getElementById('exportText').style.display = 'none';

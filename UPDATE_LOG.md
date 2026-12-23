@@ -7,7 +7,7 @@ All version history for the app. Each entry records version number, date, scope,
 ## Version 9.0.0 — 2026-12-24
 
 **Scope:** Major. New dated plan (FORGE), automatic progression, new navigation, and the fixes from a full security + calculation scan. Schema stays v7 (one additive key).
-**Banner:** "New look: four tabs, tap your day in order. New plan FORGE (24 Dec to 31 Mar) that sets food, training and weights by itself. Your data is safe."
+**Banner:** "New look with four tabs, and a new 14-week plan ready to start. Your data is safe."
 **CACHE_NAME:** v57 → v58.
 
 ### New
@@ -16,6 +16,8 @@ All version history for the app. Each entry records version number, date, scope,
 - **Automatic progression** (`modules/progression.js`, `components/trainer.js`): tap a set when done; next reps, weight or variation is worked out from the log (`SK.trainLog`, `ph_tl_v1`). Steps back after two misses, a two-week gap or sickness. "No equipment" and "Short on time" switches.
 - **TODAY as a timeline** (`components/timeline.js`): one tap on a meal logs its food. Quick tiles for food, water, weight, sleep, steps.
 - **Four bottom tabs, roadmap, two-week check-in, weight chart with the expected band** (`components/shell.js`). Settings folded into five groups. Rare controls are in folds. Muted text is lighter, tap targets larger.
+- **The day turns over at 4AM**, not midnight (`appNow()`), so ticks made before bed land on the right day.
+- **"Ate something else"** links what was eaten to that meal. A sick day shows rest, and training eases back in after it. Past days can be filled in with one tap, sleep and steps included.
 - **Watch (experimental)** (`modules/watch-import.js`): imports Zepp ACTIVITY/SLEEP CSV files. A web app cannot read the watch directly.
 
 ### Fixed: calculations
@@ -35,7 +37,7 @@ All version history for the app. Each entry records version number, date, scope,
 
 ### Verification
 
-Day-by-day simulation of the full plan (six kinds of user, 112 days each), 35 misuse checks, 21 restore checks including damaged and hostile files, all seven plans plus a new install, and a live v8.10.13 → v9.0.0 upgrade followed by offline use. Not yet tested on a real phone.
+Day-by-day simulation of the full plan (six kinds of user, 112 days each), 35 misuse checks, 21 restore checks, an independent code review (10 findings) and an independent day-by-day walkthrough (17 findings), all fixed and re-checked, including damaged and hostile files, all seven plans plus a new install, and a live v8.10.13 → v9.0.0 upgrade followed by offline use. Not yet tested on a real phone.
 
 ---
 

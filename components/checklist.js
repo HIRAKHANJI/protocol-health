@@ -7,7 +7,7 @@ export function renderTodayChecklist() {
   const s = getSettings();
   const cal = dayCeiling(todayStr());
   const dayType = getDayType(todayStr());
-  const day = new Date().getDay();
+  const day = appNow().getDay();
   const _rawItems = dayType === 'fast' ? plan.checklistFast : (dayType === 'light' && plan.checklistLight ? plan.checklistLight : plan.checklistNormal);
   const _supEnabled = s.supplementsEnabled !== false;
   const items = _rawItems.filter(item => !(item.group === 'SUPPLEMENTS' && !_supEnabled));

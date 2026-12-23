@@ -5,16 +5,13 @@ import { nextTarget, bestOf } from '../modules/progression.js';
 
 let _date = null;           // date being logged (null = today)
 let _shown = null;          // date the screen was last drawn for
+let _edit = null;           // exercise whose weight/variation is being changed
 let _sel = null;            // 'exId:setIndex' with the +/- stepper open
 export const trainerDate = () => _date || todayStr();
-// The screen may still show yesterday's session. Just after midnight it is the same
-// workout, so keep logging it there; later, show the new day instead of guessing.
+// The screen may still show the last session after the day has turned over (4AM).
+// Show the new day instead of saving to the wrong one.
 function logDate() {
-  const ds = trainerDate();
-  if (_shown && !_date && _shown < ds) {
-    if (new Date().getHours() < 4) _date = _shown;
-    else { trainerToday(); showAlert('A new day started, so this now shows today\'s session. To add to an older day, open it in the calendar.'); return null; }
-  }
+  if (_shown && !_date && _shown < todayStr()) { trainerToday(); showAlert('A new day started, so this now shows today\'s session. To add to an older day, open it in the calendar.'); return null; }
   return trainerDate();
 }
 
@@ -119,12 +116,8 @@ export function trainMode(which) {
   _sel = null; syncSession(ds); dispatch('WORKOUT_CHECKED'); renderTrainer();
 }
 export function openTrainerFor(ds) { _date = ds === todayStr() ? null : ds; _sel = null; closeModal(); const d = _date; goTab('workouts'); _date = d; renderTrainer(); }
-export function trainerReset() { _date = null; _sel = null; }
-// App reopened on a new date. Finishing a late session just after midnight keeps its day.
-export function trainerNewDay() {
-  const open = document.getElementById('tab-workouts')?.classList.contains('active');
-  if (open && _shown && _shown < todayStr() && new Date().getHours() < 4) _date = _shown; else trainerReset();
-}
+export function trainerReset() { _date = null; _sel = null; _edit = null; }
+export function trainEdit(id) { _edit = _edit === id ? null : id; renderTrainer(); }
 export function trainerToday() { trainerReset(); renderWorkouts(); }
 
 const why = { up: '▲', first: '★', comeback: '↺', down: '▽' };
@@ -134,6 +127,9 @@ function liftHtml(r) {
   const last = next.last ? 'Last: ' + next.last.r.join(' · ') + u + (next.last.w ? ' @ ' + next.last.w + (r.ex.load === 'pin' ? ' plates' : 'kg') : '') : '';
   const load = r.ex.load ? '<div class="tr-load"><button onclick="trainLoad(\'' + r.id + '\',-1)" aria-label="Less weight">−</button><input inputmode="decimal" type="number" min="0" max="500" value="' + (r.w === null ? '' : r.w) + '" placeholder="?" aria-label="Weight" onchange="trainLoadInput(\'' + r.id + '\',this.value)"><span>' + (r.ex.load === 'pin' ? 'plates' : 'kg') + '</span><button onclick="trainLoad(\'' + r.id + '\',1)" aria-label="More weight">+</button></div>' : '';
   const lv = r.ex.ladder && r.ex.ladder.length > 1 ? '<div class="tr-lv"><button ' + (r.lv === 0 ? 'disabled' : '') + ' onclick="trainLevel(\'' + r.id + '\',-1)">easier</button><span>' + (r.lv + 1) + '/' + r.ex.ladder.length + '</span><button ' + (r.lv === r.ex.ladder.length - 1 ? 'disabled' : '') + ' onclick="trainLevel(\'' + r.id + '\',1)">harder</button></div>' : '';
+  // one quiet button instead of four; the weight box shows by itself until there is a number
+  const open = _edit === r.id, cur = r.ex.load && r.w !== null ? (r.w ? r.w + (r.ex.load === 'pin' ? ' plates' : 'kg') : 'No added weight') : r.ex.ladder && r.ex.ladder.length > 1 ? 'Level ' + (r.lv + 1) + ' of ' + r.ex.ladder.length : '';
+  const ed = cur ? '<button class="tr-ed" aria-expanded="' + open + '" onclick="trainEdit(\'' + r.id + '\')">' + cur + '<em>' + (open ? 'close' : 'change') + '</em></button>' : '';
   const chips = r.reps.map((x, i) => {
     const k = r.id + ':' + i, on = x > 0;
     return '<button class="tr-set' + (on ? ' on' : '') + (_sel === k ? ' sel' : '') + '" onclick="trainSet(\'' + r.id + '\',' + i + ')" aria-label="Set ' + (i + 1) + '">' + (on ? x : next.reps[Math.min(i, next.reps.length - 1)]) + u + '</button>';
@@ -143,7 +139,7 @@ function liftHtml(r) {
   return '<div class="tr-ex' + (r.done ? ' done' : '') + '"><div class="tr-top"><div><div class="tr-name">' + name + '</div><div class="tr-cue">' + r.ex.cue + '</div></div><div class="tr-m">' + r.ex.m + '</div></div>'
     + '<div class="tr-note ' + next.why + '">' + (why[next.why] ? why[next.why] + ' ' : '') + next.note + (last ? '<span>' + last + '</span>' : '') + '</div>'
     + (r.ex.load && r.w === null && r.reps.some(x => x > 0) ? '<div class="tr-note down">Type the weight you used, so the app can raise it next time.</div>' : '')
-    + load + '<div class="tr-sets">' + chips + (r.done ? '<span class="tr-ok">✓</span>' : '<button class="tr-all" onclick="trainAll(\'' + r.id + '\')">all done</button>') + '</div>' + step + lv + '</div>';
+    + (r.ex.load && (open || r.w === null) ? load : '') + '<div class="tr-sets">' + chips + (r.done ? '<span class="tr-ok">✓</span>' : '<button class="tr-all" onclick="trainAll(\'' + r.id + '\')">all done</button>') + '</div>' + step + ed + (open ? lv : '') + '</div>';
 }
 export function renderTrainer() {
   const box = document.getElementById('workoutContent'); if (!box) return;
@@ -155,8 +151,8 @@ export function renderTrainer() {
   const past = ds !== todayStr() ? '<div class="tr-past">Logging ' + strToDate(ds).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }) + '<button onclick="trainerToday()">back to today</button></div>' : '';
   const bar = document.getElementById('workoutProgressBar'); if (bar) bar.innerHTML = '';
   let h = past + '<div class="tr-head" style="border-color:' + ses.phase.color + '"><div class="tr-ph" style="color:' + ses.phase.color + '">' + ses.phase.name + '</div><h2>' + ses.title + '</h2>'
-    + (ses.before ? '<p>Nothing to log yet. Your first session appears here on day 1.</p>' : ses.rest ? '<p>Walk, 20 min of mobility, cook for the week. Growing happens today.</p>' : '<p>~' + ses.mins + ' min · start ' + formatTime(ses.start) + '</p><div class="tr-bar"><i style="width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></i></div>') + '</div>';
-  if (ses.comeback && hasLift) h += '<div class="tr-flag">Coming back from being sick: fewer sets, one step easier.</div>';
+    + (ses.before ? '<p>Nothing to log yet. Your first session appears here on day 1.</p>' : ses.sick ? '<p>No training today. Water, sleep, light food. Sessions ease back in for three days after.</p>' : ses.rest ? '<p>Walk, 20 min of mobility, cook for the week. Growing happens today.</p>' : '<p>~' + ses.mins + ' min · start ' + formatTime(ses.start) + '</p><div class="tr-bar"><i style="width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></i></div>') + '</div>';
+  if (ses.comeback && hasLift) h += '<div class="tr-flag">Coming back from being sick: fewer sets today.</div>';
   if (!ses.rest) {
     if (hasLift) h += '<div class="tr-modes"><button class="' + (o.travel ? 'on' : '') + '" onclick="trainMode(\'travel\')">✈ No equipment</button><button class="' + (o.short ? 'on' : '') + '" onclick="trainMode(\'short\')">⏱ Short on time</button></div>';
     if (hasLift) h += '<div class="tr-warm">Warm up 8 min: joint circles, then one easy set of the first exercise.</div>';
