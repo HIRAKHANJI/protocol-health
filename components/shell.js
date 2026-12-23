@@ -18,7 +18,9 @@ export function shellSync(id) {
   document.body.style.setProperty('--n', Object.keys(GROUPS).indexOf(g)); fxPage(id);
   document.querySelectorAll('.nav-b').forEach(b => { const on = b.dataset.g === g; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   const seg = document.getElementById('segBar');
-  if (seg) seg.innerHTML = GROUPS[g].length > 1 ? GROUPS[g].map(x => '<button class="' + (x === id ? 'on' : '') + '" onclick="goTab(\'' + x + '\')">' + SEG[x] + '</button>').join('') : '';
+  // same group: keep the buttons so the highlight fades across instead of jumping
+  if (seg && seg.dataset.g === g && seg.children.length) [...seg.children].forEach((b, i) => b.classList.toggle('on', GROUPS[g][i] === id));
+  else if (seg) { seg.dataset.g = g; seg.innerHTML = GROUPS[g].length > 1 ? GROUPS[g].map(x => '<button class="' + (x === id ? 'on' : '') + '" onclick="goTab(\'' + x + '\')">' + SEG[x] + '</button>').join('') : ''; }
   if (id === 'plan') renderRoadmap();
   if (id === 'track') { renderCheckIn(); renderWeightChart(); }
 }

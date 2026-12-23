@@ -90,5 +90,5 @@ export function renderTimeline(box) {
   const v = dayDone(ds), pct = v.total ? Math.round(v.done / v.total * 100) : 0;
   const a = document.getElementById('todayPct'), b = document.getElementById('todayFill');
   if (a) a.textContent = pct + '%'; if (b) b.style.width = pct + '%';
-  fxDay(ds, pct);
+  fxCard(ds, next ? next.id : 'all'); fxDay(ds, pct);
 }

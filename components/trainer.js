@@ -113,12 +113,13 @@ export function trainMode(which) {
     saveDayLogField(ds, { travel: !o.travel });
     if (ds === todayStr()) { const s = getSettings(); s.travelMode = !o.travel; saveSettings(s); }
   } else saveDayLogField(ds, { short: !o.short });
-  _sel = null; syncSession(ds); dispatch('WORKOUT_CHECKED'); renderTrainer();
+  _sel = null; syncSession(ds); dispatch('WORKOUT_CHECKED');
+  fxSwap(document.getElementById('workoutContent'), o[which] ? -1 : 1, renderTrainer); // the other version slides in
 }
 export function openTrainerFor(ds) { _date = ds === todayStr() ? null : ds; _sel = null; closeModal(); const d = _date; goTab('workouts'); _date = d; renderTrainer(); }
 export function trainerReset() { _date = null; _sel = null; _edit = null; }
 export function trainEdit(id) { _edit = _edit === id ? null : id; renderTrainer(); }
-export function trainerToday() { trainerReset(); renderWorkouts(); }
+export function trainerToday() { trainerReset(); fxSwap(document.getElementById('workoutContent'), 1, renderWorkouts); }
 
 const why = { up: '▲', first: '★', comeback: '↺', down: '▽' };
 function liftHtml(r) {
