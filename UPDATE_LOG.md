@@ -4,6 +4,18 @@ All version history for the app. Each entry records version number, date, scope,
 
 ---
 
+## Version 9.2.0 — 2026-12-23
+
+**Scope:** Minor. Screen transitions everywhere, not only the bottom tabs. Looks only, no data changes.
+**Banner:** "Whole screens now slide in and out: pages, settings, day windows and food. Closing them plays the move backwards."
+**CACHE_NAME:** v59 → v60.
+
+- **Pages:** the old page slides out whole while the new one slides in from the side you are heading to, below the header.
+- **Windows:** settings slide in from the right, food and quick logging rise from the bottom, day windows and pop-ups grow out of the spot you tapped. Closing plays the move backwards.
+- **Inside a page:** calendar months, workout versions (no equipment, short on time, back to today) and the next task on TODAY slide too. The opening logo zooms into the app.
+- Off when the phone is set to reduce motion.
+- **Files:** `components/fx.js`, `components/trainer.js`, `components/timeline.js`, `components/shell.js`, `modules/calendar.js`, `app.html`.
+
 ## Version 9.1.0 — 2026-12-23
 
 **Scope:** Minor. Motion and look, plus a full old-versus-new comparison so nothing is hidden. No data shape changes.
