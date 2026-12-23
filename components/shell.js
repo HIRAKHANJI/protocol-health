@@ -15,6 +15,7 @@ export function goTab(id) { switchTab(id); window.scrollTo(0, 0); }
 // Called by switchTab after a section is shown.
 export function shellSync(id) {
   const g = groupOf(id); if (g in lastIn) lastIn[g] = id;
+  document.body.style.setProperty('--n', Object.keys(GROUPS).indexOf(g)); fxPage(id);
   document.querySelectorAll('.nav-b').forEach(b => { const on = b.dataset.g === g; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   const seg = document.getElementById('segBar');
   if (seg) seg.innerHTML = GROUPS[g].length > 1 ? GROUPS[g].map(x => '<button class="' + (x === id ? 'on' : '') + '" onclick="goTab(\'' + x + '\')">' + SEG[x] + '</button>').join('') : '';
@@ -27,8 +28,8 @@ const n1 = x => Math.round(x * 10) / 10;
 export function renderQuick() {
   const ds = todayStr(), plan = getActivePlan(), log = getDayLog(ds), pill = document.getElementById('phasePill');
   if (pill) {
-    if (plan.dated) { const ph = plan.phaseFor(ds), d = plan.dayOf(ds); pill.textContent = ph.name + (d.n >= 1 && d.n <= d.total ? ' · ' + d.n + '/' + d.total : ''); pill.style.color = ph.color; pill.style.borderColor = ph.color; }
-    else { pill.textContent = plan.badge || plan.name; pill.style.color = ''; pill.style.borderColor = ''; }
+    if (plan.dated) { const ph = plan.phaseFor(ds), d = plan.dayOf(ds); pill.textContent = ph.name + (d.n >= 1 && d.n <= d.total ? ' · ' + d.n + '/' + d.total : ''); pill.style.color = ph.color; pill.style.borderColor = ph.color; fxVibe(ph.color); }
+    else { pill.textContent = plan.badge || plan.name; pill.style.color = ''; pill.style.borderColor = ''; fxVibe(''); }
   }
   const box = document.getElementById('quickTiles'); if (!box) return;
   const m = getDayMacros(ds), cal = dayCalTarget(ds), prot = dayProteinTarget(ds), fast = getDayType(ds) === 'fast';
@@ -41,6 +42,7 @@ export function renderQuick() {
     + tile(wt ? 'ok' : '', 'WEIGHT', wt ? wt.weight : '–', wt ? 'kg today' : 'tap to log', null, "quickEdit('weight')")
     + tile(log.sleepH ? 'ok' : '', 'SLEEP', log.sleepH ? n1(log.sleepH) + 'h' : '–', log.sleepH ? 'last night' : 'tap to log', null, "quickEdit('sleep')")
     + tile(log.steps ? 'ok' : '', 'STEPS', log.steps ? (log.steps >= 1000 ? n1(log.steps / 1000) + 'k' : log.steps) : '–', log.steps ? 'today' : 'tap to log', null, "quickEdit('steps')");
+  fxTiles(box);
 }
 const Q = {
   weight: { t: 'Weight this morning', u: 'kg', step: .1, min: 40, max: 250, get: () => { const w = gs(SK.weights) || []; const d = w.find(x => x.date === todayStr()); return d ? d.weight : (getLatestWeight() || ''); } },
@@ -159,7 +161,7 @@ export function weightRate(ds, span = 14) {
   const xs = pts.map(p => p[0]), mx = xs.reduce((s, x) => s + x, 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
   const width = Math.max(...xs) - Math.min(...xs), den = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
   if (width < 8 || !den) return null;
-  return { perWeek: Math.round(pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / den * 7 * 100) / 100, n: pts.length, avg: n1(my) };
+  return { perWeek: Math.round(pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / den * 7 * 100) / 100, n: pts.length, avg: n1(my), now: my + pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / den * (strToDate(ds).getTime() / 86400000 - mx) };
 }
 export function setCalAdjust(v) { const s = getSettings(); if (!v && s.calAdjust) closeRange(s, 'calLog', s.calAdjustFrom); s.calAdjust = v; s.calAdjustFrom = v ? todayStr() : null; saveSettings(s); dispatch('PLAN_CHANGED'); dispatch('CALORIES_CHANGED'); renderCheckIn(); }
 export function checkIn(ds) {
@@ -202,7 +204,7 @@ export function renderWeightChart() {
   const st = Math.max(1, Math.ceil((hi - lo) / 5)); let g = '';
   for (let v = hi; v >= lo; v -= st) g += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#222"/><text x="' + (L - 5) + '" y="' + (Y(v) + 3) + '" text-anchor="end">' + v + '</text>';
   const poly = band.length ? '<polygon points="' + band.map(b => X(b[0]) + ',' + Y(b[1].high)).concat(band.slice().reverse().map(b => X(b[0]) + ',' + Y(b[1].low))).join(' ') + '" fill="rgba(200,245,66,.14)"/>' : '';
-  const line = pts.length > 1 ? '<polyline points="' + pts.map(p => X(T(p.date)) + ',' + Y(p.weight)).join(' ') + '" fill="none" stroke="#c8f542" stroke-width="2" stroke-linejoin="round"/>' : '';
+  const line = pts.length > 1 ? '<polyline points="' + pts.map(p => X(T(p.date)) + ',' + Y(p.weight)).join(' ') + '" class="wl" pathLength="1" fill="none" stroke="#c8f542" stroke-width="2" stroke-linejoin="round"/>' : '';
   const last = pts[pts.length - 1];
   el.innerHTML = '<div class="fg-card"><div class="fg-card-t">WEIGHT' + (dated ? ' · SHADED = WHERE THE PLAN EXPECTS YOU' : ' · LAST 60 DAYS') + '</div><svg viewBox="0 0 ' + W + ' ' + H + '" class="wc" role="img" aria-label="Weight chart">' + g + poly + line + (last ? '<circle cx="' + X(T(last.date)) + '" cy="' + Y(last.weight) + '" r="4" fill="#c8f542"/>' : '') + '<text x="' + L + '" y="' + (H - 3) + '">' + sd(from) + '</text><text x="' + (W - 6) + '" y="' + (H - 3) + '" text-anchor="end">' + sd(to) + '</text></svg></div>';
 }

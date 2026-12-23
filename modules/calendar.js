@@ -16,6 +16,7 @@ export function changeMonth(dir) {
   calMonth += dir;
   if(calMonth>11){calMonth=0;calYear++;} if(calMonth<0){calMonth=11;calYear--;}
   renderCalendar();
+  if(dir) fxSlide(document.getElementById('calGridMain'), dir);
 }
 
 // Back to the current month after midnight / a new month (v9.0.0).
