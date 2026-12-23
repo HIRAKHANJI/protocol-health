@@ -40,22 +40,55 @@ html, body { scrollbar-width:none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display:none; }
 * { -ms-overflow-style:none; }
 *::-webkit-scrollbar { display:none; }
-body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; padding-bottom:calc(76px + env(safe-area-inset-bottom)); overflow-x:hidden; }
+body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; padding-bottom:calc(76px + env(safe-area-inset-bottom)); overflow-x:hidden; overflow-x:clip; }
+html { overflow-x:hidden; } /* so the body does its own clipping while pages slide in */
 
 /* TOP BAR + NAV (v9.0.0) */
 button { font-family:inherit; }
 .top { display:flex; align-items:center; gap:10px; padding:calc(12px + env(safe-area-inset-top)) 16px 8px; }
 .top-n { font-family:'Bebas Neue',sans-serif; font-size:1.35rem; letter-spacing:2.5px; color:var(--accent); line-height:1; }
-.top-p { margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; background:none; border:1px solid var(--border); border-radius:20px; padding:8px 13px; font-family:'DM Mono',monospace; font-size:.68rem; color:var(--text); cursor:pointer; white-space:nowrap; min-height:42px; }
+.top-p { margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; background:none; border:1px solid var(--border); border-radius:20px; padding:8px 11px; font-family:'DM Mono',monospace; font-size:.64rem; color:var(--text); cursor:pointer; white-space:nowrap; min-height:42px; }
 .top-s { flex:0 0 42px; height:42px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:1.1rem; cursor:pointer; }
-.nav { position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; background:#0e0e0e; border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
+.nav { position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; background:linear-gradient(#131313,#0b0b0b); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
 .nav-b { flex:1; min-height:58px; background:none; border:none; color:#8a8a8a; font-family:'DM Mono',monospace; font-size:.64rem; letter-spacing:.5px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
-.nav-b i { font-style:normal; font-size:1rem; line-height:1; }
+.nav-b { transition:color .25s; }
+.nav-b i { display:block; height:22px; transition:transform .35s cubic-bezier(.3,1.6,.5,1); }
+.nav-b svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .nav-b.on { color:var(--accent); }
+.nav-b.on i { transform:translateY(-2px) scale(1.1); }
+.nav-glow { position:absolute; top:-1px; left:0; width:25%; height:100%; pointer-events:none; transform:translateX(calc(var(--n,0) * 100%)); transition:transform .42s cubic-bezier(.2,.9,.25,1.08); background:radial-gradient(56% 74% at 50% 0,rgba(200,245,66,.17),transparent); }
+.nav-glow::before { content:''; position:absolute; top:0; left:28%; right:28%; height:2px; border-radius:0 0 3px 3px; background:var(--accent); box-shadow:0 0 12px var(--accent); }
 .seg { display:flex; gap:6px; padding:2px 16px 0; }
 .seg:empty { display:none; }
+.seg { position:relative; }
+.seg button { transition:color .25s, border-color .25s, background .25s; }
 .seg button { flex:1; min-height:40px; background:var(--surface); border:1px solid var(--border); border-radius:9px; color:#9a9a9a; font-size:.82rem; cursor:pointer; }
 .seg button.on { background:var(--surface2); border-color:var(--accent); color:var(--text); }
+
+/* MOVEMENT + GLOW (v9.1.0) — driven by components/fx.js */
+@property --vibe { syntax:'<color>'; inherits:true; initial-value:#c8f542; }
+:root { transition:--vibe .8s; }
+.aura { position:absolute; top:0; left:-20%; right:-20%; height:340px; z-index:-1; pointer-events:none; opacity:.17; background:radial-gradient(46% 100% at 50% 0,var(--vibe,#c8f542),transparent); transform:translateX(calc((var(--n,0) - 1.5) * 17%)); transition:transform .7s cubic-bezier(.2,.8,.2,1); }
+@keyframes pageIn { from { opacity:0; transform:translate3d(var(--dx,0),0,0); } }
+@keyframes draw { from { stroke-dasharray:1; stroke-dashoffset:1; } to { stroke-dasharray:1; stroke-dashoffset:0; } }
+@keyframes grow { from { transform:scale(.15); opacity:0; } }
+@keyframes foldIn { from { opacity:0; transform:translateY(-7px); } }
+@keyframes dim { from { background-color:transparent; } }
+@keyframes sheetUp { from { transform:translateY(60%); opacity:0; } }
+.enter > *:not(.stg), .enter > .stg > * { animation:pageIn .36s cubic-bezier(.2,.8,.2,1) backwards; }
+.enter > :nth-child(2), .enter > .stg > :nth-child(2) { animation-delay:.035s; }
+.enter > :nth-child(3), .enter > .stg > :nth-child(3) { animation-delay:.07s; }
+.enter > :nth-child(4), .enter > .stg > :nth-child(4) { animation-delay:.105s; }
+.enter > :nth-child(5), .enter > .stg > :nth-child(5) { animation-delay:.14s; }
+.enter > :nth-child(6), .enter > .stg > :nth-child(6) { animation-delay:.175s; }
+.enter > :nth-child(n+7), .enter > .stg > :nth-child(n+7) { animation-delay:.21s; }
+.enter .wl { animation:draw .95s .15s ease-out backwards; }
+.enter .rd { animation:grow .6s .1s cubic-bezier(.2,.8,.2,1) backwards; transform-box:view-box; transform-origin:center; }
+details[open] > :not(summary) { animation:foldIn .24s ease-out; }
+.modal-overlay.active, .export-overlay.active, .settings-overlay.active, .popup-overlay.active, .level-modal-overlay.active, .food-modal-overlay.active, .notes-mgr-overlay.active, .qs.active { animation:dim .22s ease-out; }
+.qs-b { animation:sheetUp .28s cubic-bezier(.2,.8,.2,1); }
+.tl-go, .tl-alt, .qt-m, .seg button, .reset-btn, .tr-set, .tr-ed, .tr-modes button, .log-btn, .top-p, .top-s, .qt-x { transition:transform .12s, border-color .25s, background-color .25s, color .25s; }
+.tl-go:active, .tl-alt:active, .qt-m:active, .seg button:active, .reset-btn:active, .tr-set:active, .tr-ed:active, .tr-modes button:active, .log-btn:active, .top-p:active, .top-s:active, .qt-x:active { transform:scale(.96); }
 
 /* QUICK TILES */
 .qts { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:14px; }
@@ -74,7 +107,7 @@ button { font-family:inherit; }
 .qt-x { position:absolute; top:8px; right:8px; width:40px; height:40px; border-radius:9px; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:1.1rem; cursor:pointer; }
 
 /* TIMELINE */
-.tl-now { background:var(--surface); border:1px solid var(--accent); border-radius:14px; padding:15px; margin-bottom:14px; }
+.tl-now { background:radial-gradient(120% 130% at 0 0,rgba(200,245,66,.10),transparent 62%),var(--surface); box-shadow:0 6px 28px -12px rgba(200,245,66,.28); border:1px solid var(--accent); border-radius:14px; padding:15px; margin-bottom:14px; }
 .tl-now.all { border-color:var(--green); }
 .tl-now-t { font-family:'DM Mono',monospace; font-size:.66rem; letter-spacing:1px; color:var(--accent); margin-bottom:5px; }
 .tl-now h3 { font-size:1.08rem; font-weight:500; line-height:1.3; }
@@ -186,7 +219,7 @@ details.more .reset-btn { width:100%; margin-top:8px; }
 details.sg { border-top:1px solid var(--border); }
 details.sg > summary { font-size:1rem; color:var(--text); min-height:56px; }
 details.sg > summary span { margin-left:auto; margin-right:12px; font-size:.76rem; color:#8a8a8a; }
-.od, .sel-dated .nd, body.dated #manageSchedBtn, body.dated #projectionStrip { display:none !important; }
+.od, .sel-dated .nd { display:none !important; }
 .sel-dated .od { display:block !important; }
 .qs { position:fixed; inset:0; z-index:950; background:rgba(0,0,0,.7); display:none; align-items:flex-end; }
 .qs.active { display:flex; }
@@ -200,7 +233,7 @@ details.sg > summary span { margin-left:auto; margin-right:12px; font-size:.76re
 .qs-a { display:flex; gap:10px; margin-top:16px; }
 .qs-a .tl-alt { flex:0 0 100px; }
 button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation-duration:.01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; animation-duration:.01ms !important; animation-delay:0s !important; } }
 
 /* SECTIONS */
 .section { display:none; padding:14px 18px; }
@@ -478,7 +511,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px s
 .radar-title { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:2px; color:var(--muted); }
 .radar-title span { color:var(--text); }
 .radar-toggle { display:flex; gap:0; border:1px solid var(--border); border-radius:5px; overflow:hidden; }
-.radar-toggle-btn { background:none; border:none; color:var(--muted); font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:1px; padding:4px 10px; cursor:pointer; transition:all 0.15s; }
+.radar-toggle-btn { background:none; border:none; color:var(--muted); font-family:'DM Mono',monospace; font-size:0.66rem; letter-spacing:1px; min-width:48px; min-height:40px; padding:4px 10px; cursor:pointer; transition:all 0.15s; }
 .radar-toggle-btn.active { background:var(--accent); color:#000; font-weight:500; }
 .radar-svg-wrap { display:flex; justify-content:center; align-items:center; overflow:visible; }
 .radar-svg-wrap svg { max-width:100%; height:auto; display:block; }
@@ -609,6 +642,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 .projection-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
 .projection-label { font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
 .projection-vals { display:flex; gap:14px; align-items:baseline; }
+.proj-main, .proj-sub { white-space:nowrap; }
 .proj-main { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; line-height:1; }
 .proj-main.good { color:var(--accent); }
 .proj-main.warn { color:var(--accent2); }
@@ -756,6 +790,9 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 .splash-title span{color:var(--accent);}
 .splash-plan{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
 @keyframes splashPulse{0%{transform:scale(1);opacity:0.85;}100%{transform:scale(1.04);opacity:1;}}
+.wt-more { display:flex; gap:8px; margin:0 0 16px; }
+.wt-more:empty { display:none; }
+.wt-more .reset-btn { flex:1; }
 </style>
 </head>
 <body>
@@ -791,6 +828,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   <button class="sw-reload-x" onclick="dismissSwBanner()" aria-label="Dismiss">&times;</button>
 </div>
 
+<div class="aura" aria-hidden="true"></div>
 <div class="top">
   <div class="top-n">PROTOCOL</div>
   <button class="top-p" id="phasePill" onclick="goGroup('plan')"></button>
@@ -865,13 +903,13 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   <div style="height:10px"></div>
   <div class="week-grid" id="weekGrid"></div>
   <div id="workoutProgressBar" style="margin-bottom:10px"></div>
-  <div id="workoutContent"></div>
+  <div id="workoutContent" class="stg"></div>
 </div>
 
 <!-- ══ NUTRITION ══ -->
 <div class="section" id="tab-nutrition">
   <div style="height:10px"></div>
-  <div id="nutritionContent"></div>
+  <div id="nutritionContent" class="stg"></div>
 </div>
 
 <!-- ══ TRACK ══ -->
@@ -913,21 +951,11 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
     <input class="weight-input" type="number" id="weightInput" placeholder="Today's weight (kg)" step="0.1" min="40" max="250">
     <button class="log-btn" onclick="logWeight()">LOG</button>
   </div>
-  <details class="more"><summary>Weight history</summary>
   <div class="weight-history">
     <div class="weight-history-header"><span>DATE</span><span>KG</span><span>CHANGE</span></div>
     <div id="weightEntries"><div class="empty-state">No entries yet.<br>Log your first weight above.</div></div>
   </div>
-    <button class="reset-btn" onclick="clearWeightLog()">↺ CLEAR ALL WEIGHTS</button>
-  </details>
-  <details class="more"><summary>Food, last 7 days</summary>
-    <div id="trackFoodLog"><div class="empty-state">No food logged yet.</div></div>
-  </details>
-  <details class="more"><summary>Day notes</summary>
-    <div id="recentNotes"><div class="empty-state">No notes logged yet.</div></div>
-    <button class="reset-btn" onclick="openNotesMgr()">MANAGE NOTES</button>
-  </details>
-  <details class="more"><summary>Radar and energy maths</summary>
+  <div class="wt-more" id="weightMore"></div>
   <!-- RADAR CHART -->
   <div class="radar-wrap" id="radarWrap">
     <div class="radar-header">
@@ -940,20 +968,28 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
     <div class="radar-svg-wrap" id="radarSvg"></div>
     <div class="radar-legend" id="radarLegend"></div>
   </div>
+  <details class="more"><summary>Calories you burn (TDEE)</summary>
   <!-- Phase D: reality-check block — populated by renderRealityCheck() -->
   <div id="realityCheckBox"></div>
+  </details>
+  <details class="more"><summary>Food, last 7 days</summary>
+    <div id="trackFoodLog"><div class="empty-state">No food logged yet.</div></div>
+  </details>
+  <details class="more"><summary>Day notes</summary>
+    <div id="recentNotes"><div class="empty-state">No notes logged yet.</div></div>
+    <button class="reset-btn" onclick="openNotesMgr()">MANAGE NOTES</button>
   </details>
 </div>
 
 <!-- ══ PLAN ROADMAP (v9.0.0) ══ -->
 <div class="section" id="tab-plan">
-  <div id="roadmap"></div>
+  <div id="roadmap" class="stg"></div>
 </div>
 
 <!-- ══ RULES ══ -->
 <div class="section" id="tab-rules">
   <div style="height:10px"></div>
-  <div id="rulesContent"></div>
+  <div id="rulesContent" class="stg"></div>
 </div>
 
 <!-- ══ APP VERSION FOOTER (v8.3.2) ══ -->
@@ -966,10 +1002,11 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 </div>
 
 <nav class="nav" aria-label="Main">
-  <button class="nav-b on" data-g="today" onclick="goGroup('today')"><i>◉</i>TODAY</button>
-  <button class="nav-b" data-g="train" onclick="goGroup('train')"><i>▲</i>TRAIN</button>
-  <button class="nav-b" data-g="progress" onclick="goGroup('progress')"><i>↗</i>PROGRESS</button>
-  <button class="nav-b" data-g="plan" onclick="goGroup('plan')"><i>☰</i>PLAN</button>
+  <span class="nav-glow" aria-hidden="true"></span>
+  <button class="nav-b on" data-g="today" onclick="goGroup('today')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.7L16 9.5"/></svg></i>TODAY</button>
+  <button class="nav-b" data-g="train" onclick="goGroup('train')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg></i>TRAIN</button>
+  <button class="nav-b" data-g="progress" onclick="goGroup('progress')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg></i>PROGRESS</button>
+  <button class="nav-b" data-g="plan" onclick="goGroup('plan')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 7v12l5-2 6 2 5-2V5l-5 2-6-2zM9 5v12M15 7v12"/></svg></i>PLAN</button>
 </nav>
 
 <!-- ══ QUICK NUMBER SHEET (v9.0.0) ══ -->
@@ -1312,7 +1349,8 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
         <button class="reset-btn nd" id="settingsAdjustLink" onclick="adjustCurrentScheduleFromSettings()" style="display:none;margin-top:8px;border-color:#ff8855;color:#ff8855">↗ ADJUST CURRENT SCHEDULE</button>
       </div>
       <!-- WORKOUT ENGINE (BETA) — v8.8.0 · opt-in, default OFF · placed first so it isn't buried -->
-      <div class="settings-section">
+      <p class="od" style="font-size:0.78rem;color:var(--muted);margin:14px 0">FORGE builds its own sessions, so the workout engine only shows on the other plans.</p>
+      <div class="settings-section nd">
         <div class="settings-section-title">Workout Engine <span style="color:var(--accent2)">· BETA</span></div>
         <p style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Experimental. Auto-builds your training week from the 199-exercise database at your current levels, with a focus/goal picker and optional safety brakes. <b>Default OFF</b> — your normal workouts are unchanged until you switch this on, and you can switch it off anytime. Your data is never affected.</p>
         <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:10px">
@@ -1757,7 +1795,8 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   import * as Timeline from './components/timeline.js?v=9';
   import * as Trainer from './components/trainer.js?v=9';
   import * as Shell from './components/shell.js?v=9';
-  Object.assign(window, Timeline, Trainer, Shell, { finishFastWithFood: FastWindow.finishFastWithFood, unbreakFast: FastWindow.unbreakFast, endActiveFastQuietly: FastWindow.endActiveFastQuietly });
+  import * as Fx from './components/fx.js?v=9';
+  Object.assign(window, Fx, Timeline, Trainer, Shell, { finishFastWithFood: FastWindow.finishFastWithFood, unbreakFast: FastWindow.unbreakFast, endActiveFastQuietly: FastWindow.endActiveFastQuietly });
 
   // Workout card helpers (called from plans/*.js workoutContent templates + TODAY tab)
   window.exRow = WorkoutCard.exRow;
@@ -2006,8 +2045,8 @@ const SK = {
 // Minor (+0.1.0): new feature, meaningful UI change, or 4+ bug fixes. Popup shown.
 // Major (+1.0.0): new plan, core system rework, new tab. Popup shown.
 // CACHE_NAME in sw.js still bumps on every deploy independently.
-const APP_VERSION = '9.0.0';
-const APP_VERSION_MSG = 'New look with four tabs, and a new 14-week plan ready to start. Your data is safe.';
+const APP_VERSION = '9.1.0';
+const APP_VERSION_MSG = 'Pages now move, the header glows in the colour of your phase, and your radar and weight log are back in plain sight.';
 // Expose to window so migrations/runner.js (ES module) can read it for auto-backup metadata.
 window.APP_VERSION = APP_VERSION;
 
@@ -3474,6 +3513,24 @@ function updateDurationBar() {
 //   - Delta from today (e.g. "−0.8kg by Sun")
 //   - Best case / Worst case band (±15% of projected drop)
 //   - Basis line showing data points used, observed rate, compliance %
+// Dated plans: the plan knows what each day until Sunday should do, and after two
+// weeks half of the answer comes from how fast the scale is really moving.
+function paintProjection(p) {
+  const set = (i, t) => { document.getElementById(i).textContent = t; }, kg = n => n.toFixed(1) + 'kg', el = document.getElementById('projSundayKg');
+  if(!p.kg) { ['projSundayKg','projLow','projHigh'].forEach(i => set(i, '—')); set('projDelta', ''); set('projBasis', p.why); return; }
+  set('projSundayKg', p.kg.toFixed(1) + ' kg'); el.className = 'proj-main ' + (p.change <= 0 ? 'good' : 'warn');
+  set('projDelta', Math.abs(p.change) < .05 ? 'no change' : (p.change < 0 ? '−' : '+') + kg(Math.abs(p.change)) + ' by Sun');
+  set('projLow', kg(p.kg - .6)); set('projHigh', kg(p.kg + .6)); set('projBasis', p.why);
+}
+function projectDated() {
+  const plan = getActivePlan(), td = todayStr(), w = (gs(SK.weights)||[]).filter(x => x.date <= td), start = planStartKg(plan);
+  if(!w.length || !start) return { why: 'Log your weight for a projection.' };
+  if((strToDate(td) - strToDate(w[0].date)) / 86400000 > 7) return { why: 'Last weigh-in was ' + w[0].date + '. Log today\'s weight for a projection.' };
+  const d = strToDate(td), n = 7 - d.getDay(); d.setDate(d.getDate() + n);
+  const mid = x => { const e = plan.expectedWeight(x, start); return (e.low + e.high) / 2; }, own = mid(dateToStr(d)) - mid(td);
+  const r = weightRate(td), real = r && plan.dayOf(td).n > 14, change = real ? (own + r.perWeek * n / 7) / 2 : own;
+  return { kg: (r ? r.now : w[0].weight) + change, change, why: (real ? 'Halfway between the plan and your last 14 days' : 'From the plan\'s pace') + ' · one day can swing about 0.6kg either way' };
+}
 function updateProjection() {
   const weights = gs(SK.weights)||[];
   const fastDays = gs(SK.fastDays)||{};
@@ -3482,7 +3539,7 @@ function updateProjection() {
 
   const strip = document.getElementById('projectionStrip');
   if(!strip) return;
-  if(getActivePlan().dated) return; // PROGRESS shows the plan's own expected weight instead
+  if(getActivePlan().dated) { paintProjection(projectDated()); return; }
 
   // Need at least 2 data points
   if(weights.length < 2) {
@@ -3902,11 +3959,15 @@ function logWeight() {
 
 // renderWeights: rebuilds the weight history list in the TRACK tab.
 // Shows date, weight, and delta (+/-) vs previous entry.
+let _wtAll = false; // PROGRESS shows the last 7 weigh-ins; one tap shows the rest
+function toggleWeightList() { _wtAll = !_wtAll; renderWeights(); }
 function renderWeights() {
   const weights = gs(SK.weights)||[];
   const container = document.getElementById('weightEntries');
+  const more = document.getElementById('weightMore');
+  more.innerHTML = weights.length > 7 || _wtAll ? '<button class="reset-btn" onclick="toggleWeightList()">' + (_wtAll ? 'SHOW LAST 7' : 'SHOW ALL ' + weights.length) + '</button>' + (_wtAll ? '<button class="reset-btn" onclick="clearWeightLog()">↺ CLEAR ALL WEIGHTS</button>' : '') : '';
   if(!weights.length){container.innerHTML='<div class="empty-state">No entries yet.<br>Log your first weight above.</div>';return;}
-  container.innerHTML = weights.map((e,i)=>{
+  container.innerHTML = weights.slice(0, _wtAll ? undefined : 7).map((e,i)=>{
     const prev=weights[i+1];
     let delta='—',cls='delta-same';
     if(prev){const d=e.weight-prev.weight;delta=(d>0?'+':'')+d.toFixed(1)+'kg';cls=d<0?'delta-down':d>0?'delta-up':'delta-same';}
@@ -5528,6 +5589,9 @@ function updateManageSchedBtn() {
   if(!btn) return;
   const sched = gs(SK.schedule);
   btn.style.display = sched ? 'block' : 'none';
+  const d = !!getActivePlan().dated; // a dated plan is managed on its roadmap
+  btn.textContent = d ? '⚙ PLAN DATES AND HOLD' : '⚙ MANAGE SCHEDULE';
+  btn.onclick = d ? () => goTab('plan') : openManageSchedule;
 }
 
 let adjustMode = 'blended'; // 'blended' | 'observed' | 'formula'

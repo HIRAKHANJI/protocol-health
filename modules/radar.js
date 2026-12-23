@@ -355,7 +355,7 @@ export function renderRadar() {
     dataPoints.push(p);
   }
   const polyStr = dataPoints.map(p => `${p.x},${p.y}`).join(' ');
-  svg += `<polygon points="${polyStr}" fill="rgba(200,245,66,0.12)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  svg += `<polygon class="rd" points="${polyStr}" fill="rgba(200,245,66,0.12)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
 
   // Data points (dots) and labels
   // Short labels so they fit on mobile

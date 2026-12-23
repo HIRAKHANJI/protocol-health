@@ -879,7 +879,7 @@ export function renderRealityCheck() {
 
   // Hidden until at least 7 days of data — otherwise the numbers are noise.
   if (status.daysAvailable < 7) {
-    box.innerHTML = '';
+    box.innerHTML = '<div class="fg-card"><h3 class="fg-h">About ' + Math.round(status.formulaTDEE || getSettings().tdee).toLocaleString('en-US') + ' calories a day</h3><p>This is the estimate from your height, weight, age and training. After 7 days with both food and a weigh-in logged, the app checks it against what the scale really did. So far: ' + (status.daysAvailable || 0) + ' of 7.</p></div>';
     return;
   }
 
@@ -965,7 +965,7 @@ export function renderRealityCheck() {
       dayTypeRows.push(`<div class="rc-row"><span class="rc-label">Weekly avg activity</span><span class="rc-val" style="color:var(--accent)">${fmtMult(tb.weeklyAvgActivity)}</span></div>`);
     } else {
       // Legacy single-multiplier fallback for plans without day-type model
-      dayTypeRows.push(`<div class="rc-row"><span class="rc-label">Activity multiplier</span><span class="rc-val">${fmtMult(tb.legacyActivityLevel || tb.weeklyAvgActivity)}</span></div>`);
+      dayTypeRows.push(`<div class="rc-row"><span class="rc-label">Activity multiplier</span><span class="rc-val">${fmtMult(getActivePlan().activityFor ? tb.weeklyAvgActivity : tb.legacyActivityLevel || tb.weeklyAvgActivity)}</span></div>`);
     }
     const atpRow = tb.atpFactor < 1
       ? `<div class="rc-row"><span class="rc-label">Adaptive thermo</span><span class="rc-val" style="color:var(--accent2)">${fmtMult(tb.atpFactor)}${atpPct}</span></div>`

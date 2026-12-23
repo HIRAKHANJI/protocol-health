@@ -4,6 +4,17 @@ All version history for the app. Each entry records version number, date, scope,
 
 ---
 
+## Version 9.1.0 — 2026-12-23
+
+**Scope:** Minor. Motion and look, plus a full old-versus-new comparison so nothing is hidden. No data shape changes.
+**Banner:** "Pages now move, the header glows in the colour of your phase, and your radar and weight log are back in plain sight."
+**CACHE_NAME:** v58 → v59.
+
+- **Motion** (`components/fx.js`, new, looks only): pages slide in the direction of travel, the tab light glides, bars move from old to new value, taps pop with a short vibration, the weight line draws itself, and finishing the day gets one small moment. All of it switches off with the phone's "reduce motion" setting.
+- **Look:** drawn tab icons, and a glow behind the header in the colour of the current phase.
+- **PROGRESS:** radar and the last 7 weigh-ins are always visible (SHOW ALL opens the rest). The Sunday projection works under FORGE again: the plan's pace, blended half and half with the last 14 days after week two.
+- **Nothing hidden:** "Calories you burn" always shows an estimate instead of an empty fold. Under FORGE the calendar button opens the plan dates and hold, and the workout engine switch, which did nothing there, is replaced by a note.
+
 ## Version 9.0.0 — 2026-12-24
 
 **Scope:** Major. New dated plan (FORGE), automatic progression, new navigation, and the fixes from a full security + calculation scan. Schema stays v7 (one additive key).
