@@ -82,8 +82,14 @@ export function startForge() {
 export function applyForge() {
   const f = PLANS.forge, s = getSettings(), td = todayStr();
   const oldKey = s.plan || 'default';
+  // Kept so that going back to the old plan really goes back.
+  if (oldKey !== 'forge') {
+    const keep = {}; BACK.forEach(k => { keep[k] = s[k] ?? null; });
+    const ahead = k => Object.keys(gs(k) || {}).filter(d => d >= td);
+    s.beforeForge = { s: { ...keep, plan: oldKey }, schedule: gs(SK.schedule), fast: ahead(SK.fastDays), light: ahead(SK.lightDays) };
+  }
   Object.assign(s, { plan: 'forge', startDate: f.start, forgeStartKg: getLatestWeight() || null, calories: 1300, tdeeSource: 'formula', tdeeCalibrationRatio: null, tdeeManualOverride: false,
-    linkedOffsetMode: false, activityByDayType: null, wakeTime: null, lastMealTime: null, eatingWindowStart: null, eveningSessionTime: null, engineEnabled: false, calAdjust: 0, calAdjustFrom: null, holdFrom: null, supplementsEnabled: true });
+    linkedOffsetMode: false, activityByDayType: null, wakeTime: null, lastMealTime: null, eatingWindowStart: null, eveningSessionTime: null, engineEnabled: false, calAdjust: 0, calAdjustFrom: null, holdFrom: null, calLog: [], holdLog: [], supplementsEnabled: true });
   saveSettings(s);
   // Old plan's future fast/protein days would fight the new calendar.
   clearPlanMarks(oldKey, td, true); if (td >= f.start) swapTodayChecks(oldKey, 'forge');
@@ -92,6 +98,19 @@ export function applyForge() {
   ss(SK.schedule, { days, startDate: f.start, totalDays: days.length, planName: f.name, startWeight: getLatestWeight() || null, scheduleMode: 'dated' });
   applyPlanUI('forge'); recomputeAndApplyTDEE();
   dispatch('PLAN_CHANGED'); dispatch('SCHEDULE_SET'); dispatch('FAST_DAY_TOGGLED');
+}
+
+const BACK = ['calories', 'activityLevel', 'startDate', 'tdeeSource', 'tdeeCalibrationRatio', 'tdeeManualOverride', 'linkedOffsetMode', 'activityByDayType', 'wakeTime', 'lastMealTime', 'eatingWindowStart', 'eveningSessionTime', 'engineEnabled', 'supplementsEnabled'];
+// Leaving FORGE. Same plan as before: everything returns, including its upcoming
+// days. Another plan: the old calorie number, starting today.
+export function leaveForge(newKey) {
+  const s = getSettings(), b = s.beforeForge, td = todayStr(); if (!b || !b.s) { s.startDate = td; saveSettings(s); return; }
+  const same = normalizePlanKey(b.s.plan) === newKey;
+  if (same) { BACK.forEach(k => { if (k in b.s) s[k] = b.s[k]; }); } else { s.startDate = td; if (b.s.calories) s.calories = b.s.calories; s.linkedOffsetMode = !!b.s.linkedOffsetMode; }
+  s.beforeForge = null; saveSettings(s);
+  if (!same) return;
+  [[SK.fastDays, b.fast], [SK.lightDays, b.light]].forEach(([k, l]) => { const m = gs(k) || {}; (l || []).forEach(d => { if (d >= td) m[d] = true; }); ss(k, m); });
+  if (b.schedule) { ss(SK.schedule, b.schedule); dispatch('SCHEDULE_SET'); }
 }
 
 // ─── ROADMAP ─────────────────────────────────────────────────────────────────
@@ -105,7 +124,12 @@ export function setKeyDate(which, v) {
 export function startHold() {
   showConfirm('START THE HOLD NOW', 'Calories step up to about 1,700, then 2,000, then 2,300 from today, and stay there. Do this if you have reached your weight early.', () => { const s = getSettings(); s.holdFrom = todayStr(); saveSettings(s); dispatch('PLAN_CHANGED'); goTab('today'); }, { yesLabel: 'START HOLD' });
 }
-export function undoHold() { const s = getSettings(); s.holdFrom = null; saveSettings(s); dispatch('PLAN_CHANGED'); goTab('plan'); }
+// Past days keep what applied then: a switch that is turned off becomes a closed date range.
+function closeRange(s, key, from) {
+  const y = strToDate(todayStr()); y.setDate(y.getDate() - 1); const to = dateToStr(y);
+  if (from && from <= to) s[key] = (s[key] || []).concat({ from, to }).slice(-50);
+}
+export function undoHold() { const s = getSettings(); closeRange(s, 'holdLog', s.holdFrom); s.holdFrom = null; saveSettings(s); dispatch('PLAN_CHANGED'); goTab('plan'); }
 export function renderRoadmap() {
   const box = document.getElementById('roadmap'); if (!box) return;
   const plan = getActivePlan(), td = todayStr(), f = PLANS.forge;
@@ -136,7 +160,7 @@ export function weightRate(ds, span = 14) {
   if (width < 8 || !den) return null;
   return { perWeek: Math.round(pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / den * 7 * 100) / 100, n: pts.length, avg: n1(my) };
 }
-export function setCalAdjust(v) { const s = getSettings(); s.calAdjust = v; s.calAdjustFrom = v ? todayStr() : null; saveSettings(s); dispatch('PLAN_CHANGED'); dispatch('CALORIES_CHANGED'); renderCheckIn(); }
+export function setCalAdjust(v) { const s = getSettings(); if (!v && s.calAdjust) closeRange(s, 'calLog', s.calAdjustFrom); s.calAdjust = v; s.calAdjustFrom = v ? todayStr() : null; saveSettings(s); dispatch('PLAN_CHANGED'); dispatch('CALORIES_CHANGED'); renderCheckIn(); }
 export function checkIn(ds) {
   const plan = getActivePlan(), s = getSettings(); if (!plan.dated) return null;
   const ph = plan.phaseFor(ds), day = plan.dayOf(ds).n, r = weightRate(ds), last7 = weightRate(ds, 10);

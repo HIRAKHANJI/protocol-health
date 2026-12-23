@@ -97,6 +97,7 @@ export function healArchivedChecks() {
   });
   if (changed) ss(SK.dayLogs, logs);
 }
+const WORK = ['workoutChecks', 'workoutSessions', 'workoutTodayTotal', 'workoutTodayDone'];
 // Switching plan part-way through a day: ids mean different things in each plan,
 // so today's ticks are parked under the old plan and come back if you switch back.
 export function swapTodayChecks(oldKey, newKey) {
@@ -106,16 +107,23 @@ export function swapTodayChecks(oldKey, newKey) {
   Object.keys(arch).forEach(k => { if (k.startsWith(newKey + ':')) { back[k.slice(newKey.length + 1)] = arch[k]; delete arch[k]; } });
   Object.keys(l.checks || {}).forEach(k => { arch[oldKey + ':' + k] = l.checks[k]; });
   l.checks = back; l.checksArchive = arch;
-  ['workoutChecks', 'workoutSessions', 'workoutTodayTotal', 'workoutTodayDone'].forEach(k => delete l[k]);
+  // Workout ticks are per plan too: park them the same way.
+  const parked = l.parked || {}, mine = {}, theirs = parked[newKey] || {};
+  WORK.forEach(k => { if (k in l) mine[k] = l[k]; delete l[k]; });
+  delete parked[newKey]; if (Object.keys(mine).length) parked[oldKey] = mine;
+  Object.assign(l, theirs);
+  if (Object.keys(parked).length) l.parked = parked; else delete l.parked;
   ss(SK.dayLogs, all);
 }
 // Drop the old plan's automatic fast/light marks from today on. Marks on
 // weekdays the old plan did not schedule were made by hand, so they stay.
-export function clearPlanMarks(oldKey, from, everything) {
-  const p = PLANS[normalizePlanKey(oldKey)] || {};
-  [[SK.fastDays, p.fastDaysDow], [SK.lightDays, p.lightDaysDow]].forEach(([k, dow]) => {
+// Weekdays the new plan also uses stay marked.
+export function clearPlanMarks(oldKey, from, everything, newKey) {
+  const p = PLANS[normalizePlanKey(oldKey)] || {}, q = (newKey && PLANS[normalizePlanKey(newKey)]) || {};
+  [[SK.fastDays, p.fastDaysDow, q.fastDaysDow], [SK.lightDays, p.lightDaysDow, q.lightDaysDow]].forEach(([k, old, now]) => {
+    const dow = (old || []).filter(d => !(now || []).includes(d));
     const m = gs(k) || {}; let ch = false;
-    Object.keys(m).forEach(d => { if (d >= from && (everything || (dow || []).includes(strToDate(d).getDay()))) { delete m[d]; ch = true; } });
+    Object.keys(m).forEach(d => { if (d >= from && (everything || dow.includes(strToDate(d).getDay()))) { delete m[d]; ch = true; } });
     if (ch) ss(k, m);
   });
 }
@@ -153,6 +161,7 @@ export function sanitiseBackup(key, v) {
       ['workoutTodayTotal', 'workoutTodayDone'].forEach(k => { if (k in o) put(o, k, n(o[k], 0, 1000)); });
       ['checks', 'workoutChecks', 'checksArchive'].forEach(k => { if (!(k in o)) return; if (!isObj(o[k])) { delete o[k]; return; } const c = {}; Object.keys(o[k]).forEach(i => { if (safeId(i)) c[i] = !!o[k][i]; }); o[k] = c; });
       if ('workoutSessions' in o) { const c = {}; if (isObj(o.workoutSessions)) ['morning', 'evening', 'daily'].forEach(k => { const x = o.workoutSessions[k]; if (isObj(x)) c[k] = { total: n(x.total, 0, 500) || 0, done: n(x.done, 0, 500) || 0 }; }); o.workoutSessions = c; }
+      if ('parked' in o) { const c = {}; if (isObj(o.parked)) Object.keys(o.parked).forEach(k => { if (safeId(k) && isObj(o.parked[k])) { const x = {}; WORK.forEach(w => { if (w in o.parked[k]) x[w] = o.parked[k][w]; }); c[k] = sanitiseBackup('dayLogs', { '2000-01-01': x })['2000-01-01']; } }); o.parked = c; }
       return o;
     });
     case 'foodLog': return byDate(l => {
@@ -178,6 +187,8 @@ export function sanitiseBackup(key, v) {
       ['startDate', 'ramadanStart', 'eidDate', 'holdFrom', 'calAdjustFrom'].forEach(k => { if (o[k] && !okDate(o[k])) o[k] = null; });
       ['sex', 'risk', 'plan', 'activityLevel', 'tdeeSource'].forEach(k => { if (k in o) put(o, k, plain(String(o[k] ?? ''))); });
       if ('planLog' in o) o.planLog = (Array.isArray(o.planLog) ? o.planLog : []).filter(e => isObj(e) && (okDate(e.from) || e.from === FIRST) && safeId(e.plan)).map(e => ({ from: e.from, plan: e.plan, cal: n(e.cal, 0, 20000) ?? null })).sort((a, b) => a.from < b.from ? -1 : 1);
+      ['calLog', 'holdLog'].forEach(k => { if (k in o) o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(e => isObj(e) && okDate(e.from) && okDate(e.to)).slice(-50).map(e => ({ from: e.from, to: e.to })); });
+      if (o.beforeForge) { const b = isObj(o.beforeForge) ? o.beforeForge : {}, dates = a => (Array.isArray(a) ? a : []).filter(okDate); const flat = isObj(b.s) ? { ...b.s } : null; if (flat) delete flat.beforeForge; o.beforeForge = flat ? { s: sanitiseBackup('settings', flat), schedule: sanitiseBackup('schedule', b.schedule), fast: dates(b.fast), light: dates(b.light) } : null; }
       if ('name' in o) put(o, 'name', text(o.name));
       return o;
     }

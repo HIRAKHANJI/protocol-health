@@ -61,7 +61,10 @@ function phases() {
   }
   return list.map(p => ({ ...p, ...PH[p.id], id: p.id }));
 }
+const inRange = (a, ds) => (Array.isArray(a) ? a : []).find(r => r && ds >= r.from && ds <= r.to);
 function phaseFor(ds) {
+  // an early hold that was undone still counts for the days it was lived
+  const past = inRange(S().holdLog, ds); if (past) return { id: 'hold', from: past.from, to: past.to, ...PH.hold };
   const l = phases();
   if (ds < START) return { id: 'before', from: ds, to: add(START, -1), ...PH.before };
   if (ds > END) return { ...l[l.length - 1], id: 'hold', to: null, done: true, note: 'The block is finished. Keep holding here until the next plan.' };
@@ -151,7 +154,8 @@ function menuFor(ds) {
   else m = M.normal;
   m = m.map(r => ({ id: r[0], time: r[1], title: r[2], detail: r[3], cal: r[4], p: r[5], f: r[6], c: r[7] }));
   // Check-in top-up: only on normal cutting days, only from the day it was switched on.
-  if (s.calAdjust === 200 && (!isDate(s.calAdjustFrom) || ds >= s.calAdjustFrom) && m.length === 4 && !['hold', 'eid'].includes(ph.id)) {
+  const topUp = (s.calAdjust === 200 && (!isDate(s.calAdjustFrom) || ds >= s.calAdjustFrom)) || inRange(s.calLog, ds);
+  if (topUp && m.length === 4 && !['hold', 'eid'].includes(ph.id)) {
     const x = { id: EXTRA[0], time: isRam(ds) ? '20:15' : EXTRA[1], title: EXTRA[2], detail: EXTRA[3], cal: EXTRA[4], p: EXTRA[5], f: EXTRA[6], c: EXTRA[7] };
     m.push(x); m.sort((a, b) => a.time < b.time ? -1 : 1);
   }

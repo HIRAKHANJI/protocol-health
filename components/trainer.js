@@ -4,8 +4,19 @@
 import { nextTarget, bestOf } from '../modules/progression.js';
 
 let _date = null;           // date being logged (null = today)
+let _shown = null;          // date the screen was last drawn for
 let _sel = null;            // 'exId:setIndex' with the +/- stepper open
 export const trainerDate = () => _date || todayStr();
+// The screen may still show yesterday's session. Just after midnight it is the same
+// workout, so keep logging it there; later, show the new day instead of guessing.
+function logDate() {
+  const ds = trainerDate();
+  if (_shown && !_date && _shown < ds) {
+    if (new Date().getHours() < 4) _date = _shown;
+    else { trainerToday(); showAlert('A new day started, so this now shows today\'s session. To add to an older day, open it in the calendar.'); return null; }
+  }
+  return trainerDate();
+}
 
 const readLog = () => { const l = gs(SK.trainLog); return (l && typeof l === 'object' && !Array.isArray(l)) ? l : {}; };
 const cleanLoad = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : null;
@@ -14,20 +25,20 @@ export function sessionOpts(ds) {
   const log = getDayLog(ds), s = getSettings();
   return { travel: !!(log.travel != null ? log.travel : (ds === todayStr() && s.travelMode)), short: !!log.short };
 }
-// Sick today or in the last 3 days, on either side of the log.
-function isComeback(ds) {
-  for (let i = 0; i < 4; i++) { const d = strToDate(ds); d.setDate(d.getDate() - i); if (getDayLog(dateToStr(d)).sick) return true; }
-  return false;
+// First sick day among today and the last 3 days, or null.
+function sickSince(ds) {
+  for (let i = 3; i >= 0; i--) { const d = strToDate(ds); d.setDate(d.getDate() - i); if (getDayLog(dateToStr(d)).sick) return dateToStr(d); }
+  return null;
 }
 export function buildSession(ds, planArg) {
   const plan = planArg || planOnDate(ds);
   const ses = plan.sessionFor(ds, sessionOpts(ds));
-  const back = isComeback(ds), log = readLog(), day = log[ds] || {};
+  const since = sickSince(ds), back = !!since, log = readLog(), day = log[ds] || {};
   ses.comeback = back;
   ses.rows = ses.rows.map(r => {
     if (r.kind !== 'lift') return r;
     const sets = back ? Math.max(1, Math.round(r.sets * .7)) : r.sets;
-    const t = nextTarget(r.ex, log, ds, { sets, progress: ses.progress, regress: ses.regress, comeback: back });
+    const t = nextTarget(r.ex, log, ds, { sets, progress: ses.progress, regress: ses.regress, comeback: back && !Object.keys(log).some(d => d >= since && d < ds && log[d] && log[d][r.id]) }); // step down once, not every session
     const got = day[r.id] || {};
     const lv = Number.isInteger(got.lv) ? Math.max(0, Math.min((r.ex.ladder || [1]).length - 1, got.lv)) : t.lv;
     const w = 'w' in got ? cleanLoad(got.w) : t.w;
@@ -47,7 +58,7 @@ export function syncSession(ds) {
   const total = ses.rows.length, done = doneCount(ses, checks);
   const ch = Object.assign({}, log.checks || {});
   getAutoWorkoutIds(planOnDate(ds)).forEach(id => { ch[id] = total > 0 && done / total >= .8; });
-  saveDayLogField(ds, { workoutChecks: checks, workoutTodayTotal: total, workoutTodayDone: done, workoutSessions: total ? { evening: { total, done } } : {}, checks: ch });
+  saveDayLogField(ds, { travel: sessionOpts(ds).travel, workoutChecks: checks, workoutTodayTotal: total, workoutTodayDone: done, workoutSessions: total ? { evening: { total, done } } : {}, checks: ch });
   return { total, done };
 }
 function write(ds, exId, patch) {
@@ -64,51 +75,57 @@ function write(ds, exId, patch) {
 const rowOf = (ds, id) => buildSession(ds).rows.find(r => r.id === id);
 
 export function trainSet(exId, i) {
-  const ds = trainerDate(), row = rowOf(ds, exId); if (!row) return;
+  const ds = logDate(), row = ds && rowOf(ds, exId); if (!row) return;
   const key = exId + ':' + i;
   if (row.reps[i] > 0) { _sel = _sel === key ? null : key; renderTrainer(); return; }
   const r = row.reps.slice(); r[i] = row.target.reps[Math.min(i, row.target.reps.length - 1)];
   _sel = key; write(ds, exId, { r });
 }
 export function trainReps(exId, i, delta) {
-  const ds = trainerDate(), row = rowOf(ds, exId); if (!row) return;
+  const ds = logDate(), row = ds && rowOf(ds, exId); if (!row) return;
   const r = row.reps.slice(), step = row.ex.unit === 's' ? 5 : 1;
   r[i] = Math.max(0, Math.min(300, (r[i] || 0) + delta * step));
   if (!r[i]) _sel = null;
   write(ds, exId, { r });
 }
 export function trainAll(exId) {
-  const ds = trainerDate(), row = rowOf(ds, exId); if (!row) return;
+  const ds = logDate(), row = ds && rowOf(ds, exId); if (!row) return;
   _sel = null;
   write(ds, exId, { r: row.reps.map((x, i) => x > 0 ? x : row.target.reps[Math.min(i, row.target.reps.length - 1)]) });
 }
 export function trainLoad(exId, delta) {
-  const ds = trainerDate(), row = rowOf(ds, exId); if (!row) return;
+  const ds = logDate(), row = ds && rowOf(ds, exId); if (!row) return;
   write(ds, exId, { w: Math.max(0, Math.min(500, Math.round(((row.w || 0) + delta * row.ex.step) * 100) / 100)) });
 }
 export function trainLoadInput(exId, v) {
-  const n = parseFloat(v); write(trainerDate(), exId, { w: isNaN(n) ? null : Math.max(0, Math.min(500, n)) });
+  const n = parseFloat(v); const ds = logDate(); if (!ds) return; write(ds, exId, { w: isNaN(n) ? null : Math.max(0, Math.min(500, n)) });
 }
 export function trainLevel(exId, delta) {
-  const ds = trainerDate(), row = rowOf(ds, exId); if (!row || !row.ex.ladder) return;
+  const ds = logDate(), row = ds && rowOf(ds, exId); if (!row || !row.ex.ladder) return;
   write(ds, exId, { lv: Math.max(0, Math.min(row.ex.ladder.length - 1, row.lv + delta)) });
 }
 export function trainDo(id) {
-  const ds = trainerDate(), log = getDayLog(ds), c = Object.assign({}, log.workoutChecks || {});
+  const ds = logDate(); if (!ds) return; const log = getDayLog(ds), c = Object.assign({}, log.workoutChecks || {});
   c['fg_' + id] = !c['fg_' + id];
   saveDayLogField(ds, { workoutChecks: c });
   syncSession(ds); dispatch('WORKOUT_CHECKED'); renderTrainer();
 }
 export function trainMode(which) {
-  const ds = trainerDate(), o = sessionOpts(ds);
+  const ds = logDate(); if (!ds) return; const o = sessionOpts(ds);
   if (which === 'travel') {
     saveDayLogField(ds, { travel: !o.travel });
     if (ds === todayStr()) { const s = getSettings(); s.travelMode = !o.travel; saveSettings(s); }
   } else saveDayLogField(ds, { short: !o.short });
   _sel = null; syncSession(ds); dispatch('WORKOUT_CHECKED'); renderTrainer();
 }
-export function openTrainerFor(ds) { _date = ds === todayStr() ? null : ds; _sel = null; closeModal(); goTab('workouts'); }
-export function trainerToday() { _date = null; _sel = null; renderTrainer(); }
+export function openTrainerFor(ds) { _date = ds === todayStr() ? null : ds; _sel = null; closeModal(); const d = _date; goTab('workouts'); _date = d; renderTrainer(); }
+export function trainerReset() { _date = null; _sel = null; }
+// App reopened on a new date. Finishing a late session just after midnight keeps its day.
+export function trainerNewDay() {
+  const open = document.getElementById('tab-workouts')?.classList.contains('active');
+  if (open && _shown && _shown < todayStr() && new Date().getHours() < 4) _date = _shown; else trainerReset();
+}
+export function trainerToday() { trainerReset(); renderWorkouts(); }
 
 const why = { up: '▲', first: '★', comeback: '↺', down: '▽' };
 function liftHtml(r) {
@@ -132,6 +149,7 @@ export function renderTrainer() {
   const box = document.getElementById('workoutContent'); if (!box) return;
   const ds = trainerDate(), plan = planOnDate(ds);
   if (!plan || !plan.sessionFor) { _date = null; return; }
+  _shown = ds;
   const ses = buildSession(ds), checks = getDayLog(ds).workoutChecks || {}, o = sessionOpts(ds);
   const n = ses.rows.length, dn = doneCount(ses, checks), hasLift = ses.rows.some(r => r.kind === 'lift');
   const past = ds !== todayStr() ? '<div class="tr-past">Logging ' + strToDate(ds).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }) + '<button onclick="trainerToday()">back to today</button></div>' : '';

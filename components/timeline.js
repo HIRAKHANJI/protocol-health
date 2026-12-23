@@ -50,7 +50,7 @@ export function tlCatchUp() {
 }
 export function addWater(n) {
   const ds = todayStr(), cur = Number(getDayLog(ds).water) || 0;
-  saveDayLogField(ds, { water: Math.max(0, Math.min(6, Math.round((cur + n) * 100) / 100)) });
+  saveDayLogField(ds, { water: Math.max(0, Math.min(20, Math.round((cur + n) * 100) / 100)) });
   dispatch('DAY_SAVED'); renderTodayChecklist();
 }
 

@@ -3084,7 +3084,7 @@ function switchTab(id) {
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.getElementById('tab-'+id).classList.add('active');
   if(id==='months') renderCalendar();
-  if(id==='workouts') renderWorkouts();
+  if(id==='workouts') { if(typeof trainerReset === 'function') trainerReset(); renderWorkouts(); }
   if(id==='nutrition') renderNutrition();
   if(id==='rules') renderRules();
   if(id==='track') { renderWeights(); renderTrackFoodLog(); renderRecentNotes(); renderRadar(); if(typeof renderRealityCheck === 'function') renderRealityCheck(); }
@@ -4225,9 +4225,19 @@ function planUI() {
 // Everything that must happen when the plan key changes, whichever button did it.
 function afterPlanSwitch(oldKey, newKey) {
   if(!oldKey || oldKey === newKey) return;
-  clearPlanMarks(oldKey, todayStr(), !!(PLANS[oldKey]||{}).dated);
-  swapTodayChecks(oldKey, newKey);
-  if((PLANS[oldKey]||{}).dated && (gs(SK.schedule)||{}).scheduleMode === 'dated') { ss(SK.schedule, null); dispatch('SCHEDULE_REMOVED'); }
+  const old = PLANS[oldKey] || {}, td = todayStr();
+  clearPlanMarks(oldKey, td, !!old.dated, newKey);
+  if(!(old.start && old.start > td)) swapTodayChecks(oldKey, newKey); // a plan that has not begun never took today over
+  if(old.dated) {
+    if((gs(SK.schedule)||{}).scheduleMode === 'dated') { ss(SK.schedule, null); dispatch('SCHEDULE_REMOVED'); }
+    leaveForge(newKey);
+    const s = getSettings(); // the open form must not write FORGE's numbers back at the next CONFIRM
+    [['settingCalories','calories'],['settingWakeTime','wakeTime'],['settingLastMealTime','lastMealTime'],['settingEveningSessionTime','eveningSessionTime'],['settingEatingWindowStart','eatingWindowStart']].forEach(([id,k]) => { const el = document.getElementById(id); if(el) el.value = s[k] || ''; });
+  } else {
+    // a running schedule gets the new plan's fast/light days up to its end
+    const sc = gs(SK.schedule), left = sc && Array.isArray(sc.days) ? sc.days.filter(d => d >= td).length : 0;
+    if(left && !(PLANS[newKey]||{}).dated) { autoSetPlanFastDays(td, left); autoSetPlanLightDays(td, left); }
+  }
 }
 
 // confirmPlan: saves all settings inputs to storage, updates the header badge,
@@ -6281,7 +6291,7 @@ function _commitBackupRestore(backup, keys, exported) {
   Object.keys(clean).forEach(k => { before[k] = localStorage.getItem(SK[k]); });
   for (const k of Object.keys(clean)) if (!ss(SK[k], clean[k])) { failedKeys.push(k); break; }
   if (failedKeys.length) {
-    Object.keys(before).forEach(k => { try { before[k] === null ? localStorage.removeItem(SK[k]) : localStorage.setItem(SK[k], before[k]); } catch (e) {} });
+    Object.keys(before).forEach(k => { if (before[k] === null) idbPut(SK[k], null); try { before[k] === null ? localStorage.removeItem(SK[k]) : localStorage.setItem(SK[k], before[k]); } catch (e) {} });
     idbSyncAll();
     showAlert('The backup could not be written (storage may be full). Nothing was changed.');
     return;
@@ -6620,7 +6630,7 @@ document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible') {
     const _cl = document.getElementById('todayChecklistContainer');
     const _dateChanged = !!(_cl && _cl.dataset.renderedFor && _cl.dataset.renderedFor !== todayStr());
-    if (_dateChanged && typeof dispatch === 'function') { try { calendarToToday(); trainerToday(); recomputeAndApplyTDEE(); dispatch('PLAN_CHANGED'); } catch (e) { console.warn('[resume]', e); } }
+    if (_dateChanged && typeof dispatch === 'function') { try { calendarToToday(); trainerNewDay(); recomputeAndApplyTDEE(); dispatch('PLAN_CHANGED'); } catch (e) { console.warn('[resume]', e); } }
     // Refresh today label
     document.getElementById('todayDayName').textContent = FULL_DAYS[new Date().getDay()];
     // Refresh TODAY tab checklist and fast UI in case date changed (midnight crossover)
