@@ -80,7 +80,7 @@ const SICKNESS_PATTERN_REQUIRED_CONSECUTIVE = 3;
 function _detectSicknessPattern(days, requiredConsecutive) {
   days = days || 14;
   requiredConsecutive = requiredConsecutive || SICKNESS_PATTERN_REQUIRED_CONSECUTIVE;
-  const today = new Date(); today.setHours(0,0,0,0);
+  const today = appNow(); today.setHours(0,0,0,0);
   const dayLogs = gs(SK.dayLogs) || {};
   let longestRun = [];
   let currentRun = [];
@@ -109,7 +109,7 @@ function _detectSicknessPattern(days, requiredConsecutive) {
 // Useful for human-readable display so users don't see "Avg 812 cal" without
 // understanding that 6 of those days were fasts.
 export function getDayBreakdown(days = 14) {
-  const today = new Date(); today.setHours(0,0,0,0);
+  const today = appNow(); today.setHours(0,0,0,0);
   const windowStart = new Date(today);
   windowStart.setDate(windowStart.getDate() - days + 1);
   const weights = (gs(SK.weights) || []).slice();
@@ -195,7 +195,7 @@ export function getDayBreakdown(days = 14) {
 // Window = last `days` calendar days. Skips unlogged eating days. Counts fast
 // days as 0 intake unless the fast was broken (then uses the food log entries).
 export function computeObservedTDEE(days = 14) {
-  const today = new Date(); today.setHours(0,0,0,0);
+  const today = appNow(); today.setHours(0,0,0,0);
   const windowStart = new Date(today);
   windowStart.setDate(windowStart.getDate() - days + 1);
 
@@ -232,7 +232,9 @@ export function computeObservedTDEE(days = 14) {
   let daysLogged = 0;
   // Phase 6 (v7.4.0): exclusion counters
   let excludedSick = 0, excludedLowCompliance = 0;
-  for (let d = new Date(oldestDate); d <= newestDate; d.setDate(d.getDate() + 1)) {
+  // v9.0.0: `<`, not `<=` — the newest weigh-in is a morning reading, so that day's
+  // food (often half logged) cannot have caused it.
+  for (let d = new Date(oldestDate); d < newestDate; d.setDate(d.getDate() + 1)) {
     const ds = dateToStr(d);
     const fl = foodLog[ds];
     const isFast = !!fastDays[ds];
@@ -295,7 +297,7 @@ export function computeATPFactor(settings, weights, plan) {
   if (cumulativeLoss < 1.0) return 1.0; // No real loss yet → no ATP
 
   const startDate = strToDate(settings.startDate);
-  const today = new Date(); today.setHours(0,0,0,0);
+  const today = appNow(); today.setHours(0,0,0,0);
   const days = Math.max(1, Math.round((today.getTime() - startDate.getTime()) / 86400000));
   const weeks = days / 7;
   if (weeks < 2) return 1.0; // ATP needs sustained deficit; ignore first 2 weeks
@@ -307,8 +309,10 @@ export function computeATPFactor(settings, weights, plan) {
   // to ~10% per 4 weeks at aggressive (>=1.5 kg/wk). Capped at 15% lifetime.
   const aggressionFactor = Math.max(0, Math.min(1, (lossRate - 0.5) / 1.0));
   const ratePerFourWeeks = 0.05 + (aggressionFactor * 0.05);
-  const totalATP = Math.min(0.15, ratePerFourWeeks * (weeks / 4));
-  return Math.max(0.85, 1 - totalATP);
+  // a plan may cap it to match the simulation its numbers came from (v9.0.0)
+  const cap = (plan && plan.maxAdaptation) || 0.15;
+  const totalATP = Math.min(cap, ratePerFourWeeks * (weeks / 4));
+  return Math.max(1 - cap, 1 - totalATP);
 }
 
 // v7.9.0: returns the active plan from window scope, or null. Helper because

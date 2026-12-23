@@ -46,8 +46,21 @@ function writeAllAppData(dataMap) {
   return failures;
 }
 
+// Upgrade a data map (a restored backup) in memory, without touching storage.
+export function migrateDataMap(data, from) {
+  let v = from;
+  for (const m of MIGRATIONS.slice().sort((a, b) => a.from - b.from)) {
+    if (m.from < v) continue;
+    const next = m.run(JSON.parse(JSON.stringify(data)));
+    if (m.verify && !m.verify(next)) throw new Error('verify failed at v' + m.to);
+    data = next; v = m.to;
+  }
+  return data;
+}
+
 export async function runMigrations(skKeys) {
   let record = getSchemaRecord();
+  if (record && !Number.isInteger(record.schemaVersion)) record = null; // unreadable record = no record
 
   if (!record) {
     record = {

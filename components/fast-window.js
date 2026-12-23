@@ -114,6 +114,10 @@ function _sessionHoursOnDate(session, dateStr) {
   return end > start ? (end - start) / 3600000 : 0;
 }
 
+// Calories logged on a date, not counting the meal that ended this session.
+function _ateOn(d, session) {
+  return ((gs(SK.foodLog) || {})[d] || []).some(e => (Number(e.calories) || 0) > 0 && e.id !== session.endedBy && !(session.brokenBy || []).includes(e.id));
+}
 function _syncFastDaysFromSession(session) {
   if (!session || !Array.isArray(session.dates) || !session.dates.length) return false;
   const fd = gs(SK.fastDays) || {};
@@ -129,6 +133,7 @@ function _syncFastDaysFromSession(session) {
   for (const d of session.dates) {
     if (fd[d]) continue;
     if (fdu[d]) continue; // user explicitly unset → don't auto-re-add
+    if (_ateOn(d, session)) continue; // v9.0.0: a day with meals on it is not a fast day
     // Only mark dates where the session covers a real fast day
     // (≥ 16h on this calendar date). Bleed dates fall below the threshold.
     if (_sessionHoursOnDate(session, d) >= _FAST_DAY_SESSION_HOURS_MIN) {
@@ -218,6 +223,27 @@ export function markSessionBroken(foodEntryId, foodTs) {
   dispatch('FAST_WINDOW_CHANGED');
   return true;
 }
+
+// v9.0.0: food logged during a fast ends it. 16 hours or more counts as completed;
+// only a shorter one is "broken".
+export function finishFastWithFood(foodEntryId, foodTs) {
+  const active = getActiveSession(); if (!active) return false;
+  const hours = ((foodTs || Date.now()) - new Date(active.start).getTime()) / 3600000;
+  if (hours < _FAST_DAY_SESSION_HOURS_MIN) return markSessionBroken(foodEntryId, foodTs);
+  const sessions = _allSessions(), a = sessions.find(s => s && s.id === active.id); if (!a) return false;
+  a.end = new Date(foodTs || Date.now()).toISOString(); a.endedBy = foodEntryId; a.dates = _datesCoveredBySession(a);
+  _writeSessions(sessions); _syncFastDaysFromSession(a); dispatch('FAST_WINDOW_CHANGED');
+  return true;
+}
+// Deleting the food that broke a fast un-breaks it.
+export function unbreakFast(foodEntryId) {
+  const sessions = _allSessions(); let ch = false;
+  sessions.forEach(s => { if (s && Array.isArray(s.brokenBy) && s.brokenBy.includes(foodEntryId)) { s.brokenBy = s.brokenBy.filter(x => x !== foodEntryId); if (!s.brokenBy.length) s.broken = false; ch = true; } });
+  if (ch) { _writeSessions(sessions); dispatch('FAST_WINDOW_CHANGED'); }
+  return ch;
+}
+// Plan switch: stop a running timer without calling it broken.
+export function endActiveFastQuietly() { return getActiveSession() ? endFastSession() : false; }
 
 // Edit a session by ID. startISO / endISO / broken can be null to clear.
 // Recomputes dates[] from new start/end. Useful for backfilling legacy
@@ -320,6 +346,7 @@ export function reconcileFastDaysFromSessions() {
     for (const d of s.dates) {
       if (fd[d]) continue;
       if (fdu[d]) continue; // user explicitly unset → preserve intent
+      if (_ateOn(d, s)) continue;
       if (_sessionHoursOnDate(s, d) >= _FAST_DAY_SESSION_HOURS_MIN) {
         fd[d] = true; added++;
       }
@@ -334,7 +361,8 @@ export function reconcileFastDaysFromSessions() {
 
 // True if any session covering the date is broken.
 export function isFastBroken(dateStr) {
-  return getSessionsForDate(dateStr).some(s => s.broken === true);
+  // v9.0.0: only the day it was broken on. Earlier full days of a long fast still count.
+  return getSessionsForDate(dateStr).some(s => s.broken === true && (!s.end || dateToStr(new Date(s.end)) === dateStr));
 }
 
 // Total fasted hours on a date. Sums across all sessions covering it.

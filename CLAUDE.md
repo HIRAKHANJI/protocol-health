@@ -42,7 +42,7 @@ Installed on Android Chrome as a fullscreen PWA — behaves like a native app wi
 
 ## 3. The Five Training Plans
 
-The app supports 6 plans — self-contained protocol objects that define workouts, nutrition rules, checklist items, fast/light day schedules, and macro configurations.
+The app supports 7 plans — self-contained protocol objects that define workouts, nutrition rules, checklist items, fast/light day schedules, and macro configurations.
 
 **LITE PROTOCOL** — Gentle, sustainable cut for all ages. 3 water fast days/week (Sun/Wed/Sat). Chair exercises, tai chi, yoga, Pilates. Optional supplement tracking.
 
@@ -55,6 +55,10 @@ The app supports 6 plans — self-contained protocol objects that define workout
 **DEFAULT MAINTENANCE** — Sustain weight. 0 fast days, 1 light eating day/week (Sunday). Eat at TDEE ±300 cal. Minimal restriction, habit building.
 
 **CYCLE** — The seasons recomp plan (v8.10.6; de-personalized v8.10.9; v2 in v8.10.10; fresh menu v8.10.11; ab program + machine options v8.10.12; max recomp v8.10.13). Built to run indefinitely: bodyweight-first (backpack = the only weight; equipment strictly optional), eating window 9AM–4PM with three protein meals (`defaultTimes`), fast and protein days driven by the computed mode via getters (GLIDE >2kg above `targetKg` → Sun fast `[0]` + Thu PROTEIN DAY, a ~750-cal light day `lightDaysDow [4]` · BAND target±2kg → Sun fast `[0]` · BELOW → none), Mon push / Tue run + spine armor / Wed pull / Thu protein day + walk (GLIDE) or run 2 + skill / Fri legs + glutes + loaded core / Sat skill + speed + conditioning + sprint finisher / Sun fast + walk, 45-60 min session formula (1-3 reps in reserve, weekly load increases), run ramp keyed to the week since `startDate` (open-ended after week 12), protein target 1.7 g/kg (1.9 preferred; of target weight in GLIDE), water target ~33 ml/kg (+0.5L on fasts), 4-day progressive ab program, optional machine rows with bodyweight alternatives (lat pulldown, chest press, leg extension), bonus block, 11k+ step target, no stimulant pre-workout within ~8h of bed, weekly supplement track, waist-over-scale scoreboard, 12-week checkpoint. `autoWorkoutIds: ['e2']`.
+
+**FORGE** — Dated block, 24 Dec 2026 → 31 Mar 2027 (v9.0.0, `plans/forge.js`). A *dated* plan: every number is a function of the date (`calForDate`, `macrosForDate`, `proteinFor`, `menuFor`, `checklistFor`, `sessionFor`, `timesFor`, `phaseFor`, `keyDates`, `expectedWeight`, `activityFor`). Phases: un-rust, build, light week, hard block, Ramadan (timing from calculated Fajr/Maghrib; start and Eid can shift ±3 days), Eid, final push, hold. Progression is replayed from `SK.trainLog` by `modules/progression.js`, never stored. Started only through `startForge()` / `applyForge()` in `components/shell.js`. Content is owner-approved and locked: discuss before changing it.
+
+> **Date rule (v9.0.0):** never read `settings.calories` or today's checklist to judge a date. Use `modules/day-core.js`: `planOnDate(ds)`, `dayChecklist(ds)`, `dayCeiling(ds)` / `dayCalTarget(ds)`, `dayProteinTarget(ds)`, `getValidCheckCompletion(ds)`, and `saveWeight(ds, kg)` for every weigh-in. `settings.planLog` (kept by `saveSettings`) dates every plan/ceiling change, so past days are judged by what applied then. Nothing may rewrite a past day at launch. The day turns over at 4AM: use `todayStr()` / `appNow()`, never `new Date()`, to ask what day it is.
 
 > **Plan Architecture Rule:** Each plan is a fully self-contained object in the `PLANS` constant in `app.html`. Adding a new plan = add one object to `PLANS` + two `<option>` elements (native select + custom dropdown). Nothing else in the codebase needs to change. `getActivePlan()` handles the rest.
 
@@ -249,10 +253,10 @@ Nothing else changes. `getActivePlan()` reads `settings.plan`, looks up `PLANS[s
 
 | File | Purpose |
 |------|---------|
-| `app.html` | App bootstrap — HTML, CSS, and the inline orchestration script (runInit + helpers that stay in classic scope). ~6,931 lines as of v8.10.13 (grew from 4,637 post-v6.0.0-refactor through Phases A–D / calibration + multi-day fasts + the v8.x audit-fix / recovery-control / engine-BETA releases + v8.9.0/v8.10.0 TEMP CUT plan). Plans, large function groups, shared components, and migrations load as ES modules — see Section 23. Zero build process, zero bundler, zero framework. |
+| `app.html` | App bootstrap — HTML, CSS, and the inline orchestration script (runInit + helpers that stay in classic scope). ~6,895 lines as of v9.0.0 (grew from 4,637 post-v6.0.0-refactor through Phases A–D / calibration + multi-day fasts + the v8.x audit-fix / recovery-control / engine-BETA releases + v8.9.0/v8.10.0 TEMP CUT plan). Plans, large function groups, shared components, and migrations load as ES modules — see Section 23. Zero build process, zero bundler, zero framework. |
 | `index.html` | Landing/product page. Links to `app.html`. |
 | `manifest.json` | PWA manifest. App name, icons, display mode (standalone = fullscreen), theme color. |
-| `sw.js` | Service Worker. Caches all app files after first load for offline use. Cache-first strategy. Current cache name: `protocol-health-v57`. Bump version on major deploys. |
+| `sw.js` | Service Worker. Caches all app files after first load for offline use. Cache-first strategy. Current cache name: `protocol-health-v58`. Bump version on major deploys. |
 | `PH_LOGO_192.png` | Home screen icon at 192×192px. |
 | `PH_LOGO_512.png` | Splash screen icon at 512×512px. |
 
@@ -315,6 +319,8 @@ const DISPATCH_MAP = {
 ---
 
 ## 6. App Tab Structure
+
+> **v9.0.0:** four bottom tabs (`components/shell.js`): TODAY · TRAIN (`tab-workouts`) · PROGRESS (`tab-track`, `tab-months`) · PLAN (`tab-plan` roadmap, `tab-nutrition`, `tab-rules`). Section ids below are unchanged and `switchTab(id)` opens any of them. Things touched daily are visible; everything else is in a fold.
 
 | Tab | Purpose |
 |-----|---------|
@@ -476,7 +482,7 @@ Push to GitHub → GitHub Pages serves new files (~60s)
 
 The service worker caches files under `CACHE_NAME` in `sw.js`. If this name does not change, the SW may keep serving the old cached version even after new files are pushed.
 
-**Current version:** `protocol-health-v57`
+**Current version:** `protocol-health-v58`
 
 > **Rule: Bump `CACHE_NAME` on every significant update to `main`.**
 > - Only bump when merging or pushing to `main` — feature branches do not need cache version increments
@@ -487,7 +493,7 @@ The service worker caches files under `CACHE_NAME` in `sw.js`. If this name does
 
 ```javascript
 // sw.js — line 22
-const CACHE_NAME = 'protocol-health-v57'; // ← increment this on every significant push
+const CACHE_NAME = 'protocol-health-v58'; // ← increment this on every significant push
 ```
 
 ### Files That Must Be Pushed Together
@@ -520,6 +526,8 @@ const CACHE_NAME = 'protocol-health-v57'; // ← increment this on every signifi
 5. Commit all files together with a clear message describing the change
 6. Do not split `app.html` and `sw.js` into separate commits — always push together
 7. Never force-push to `main` — GitHub Pages may serve an inconsistent state during a force push
+
+> **v9.0.0:** the service worker no longer refreshes `app.html` in the background. Any change to any app file reaches phones only when `CACHE_NAME` is bumped.
 
 > **On feature branches:** commit `app.html` freely without touching `sw.js`. Bump `CACHE_NAME` once as part of the merge to `main`.
 
@@ -572,7 +580,7 @@ The app has two independent version numbers that serve different purposes:
 | **+0.1.0** (minor) | A new feature, a meaningful UI change, or 4+ bug fixes bundled together | Yes | Added streak counter, redesigned settings panel, new checklist group |
 | **+1.0.0** (major) | New plan added, major rework of a core system, or something that changes how you use the app | Yes | New combat training plan, schedule system rewrite, new tab added |
 
-**Current version:** `8.10.13`
+**Current version:** `9.0.0`
 
 > **Self-Update Rule:** Whenever `APP_VERSION` is bumped in `app.html`, also update ALL version references in this file (`CLAUDE.md`) to match — including this line and the Quick Reference section below. Never leave stale version numbers in project documentation.
 
@@ -589,7 +597,7 @@ The app has two independent version numbers that serve different purposes:
 When making changes, update these two lines near the top of the script in `app.html`:
 
 ```javascript
-const APP_VERSION = '8.10.13';                        // ← bump according to rules above
+const APP_VERSION = '9.0.0';                        // ← bump according to rules above
 const APP_VERSION_MSG = 'Description of changes.';    // ← short description of what changed
 ```
 
@@ -625,7 +633,7 @@ const APP_VERSION_MSG = 'Description of changes.';    // ← short description o
 
 ```bash
 # Replace OLD with the previous version, NEW with the new version
-OLD="8.10.13"; NEW="8.10.14"
+OLD="9.0.0"; NEW="9.0.1"
 grep -rn "v${OLD}\|protocol-health-v[0-9]\+" \
   app.html sw.js index.html manifest.json CLAUDE.md README.md UPDATE_LOG.md \
   | grep -v "^UPDATE_LOG.md\|^WORKING_VERSIONS.md\|cl-ver\|cl-body" | grep -v "v${NEW}"
@@ -650,7 +658,7 @@ Any output other than historical changelog references inside `.cl-ver` / `.cl-bo
 ```
 Repository:   github.com/HIRAKHANJI/protocol-health
 Live URL:     https://hirakhanji.github.io/protocol-health/
-App file:     app.html (bootstrap, ~6,931 lines as of v8.10.13; plans/modules/components load as ES modules — see Section 23)
+App file:     app.html (bootstrap, ~6,895 lines as of v9.0.0; plans/modules/components load as ES modules — see Section 23)
 Landing:      index.html (product page)
 PWA files:    manifest.json, sw.js, PH_LOGO_192.png, PH_LOGO_512.png
 
@@ -673,28 +681,31 @@ Storage keys (all in SK object at top of script):
   ph_bts_v1 — backup timestamp (drives reminder banner)
   ph_bh_v1  — backup history (Phase 11, v7.7.0 — last 5 backups)
   ph_sw_v1  — last dismissed SW cache version (for reload banner)
-  ph_sch_v1 — schema version record (migration framework, v5.1.0+; currently v7 as of v8.10.13)
+  ph_sch_v1 — schema version record (migration framework, v5.1.0+; currently v7 as of v9.0.0)
   ph_ec_v1  — exercise completion log (v8.5.0 engine BETA; { dateStr: { exId: { actualReps, formOk, ts } } })
   ph_ell_v1 — exercise level locks (v8.5.0 engine BETA; { groupId: { level, reason, ts } })
+  ph_tl_v1  — training log (v9.0.0; { dateStr: { exId: { r:[reps], w, lv } } }; progression is replayed from it)
   ph_pe_v1  — progression events audit (v8.5.0 engine BETA; [{ ts, group, from, to, kind }])
 
 Modules:      migrations/ — schema versioning and upgrade logic (see Section 9 subsection)
               plans/ — plan definitions + EXERCISE_PROGRESSIONS, loaded as ES modules
                         (+ exercise-db.js + session-templates.js — v9 engine data layer)
               modules/ — export.js, calendar.js, radar.js, schedule-html.js, calibration.js
+                        + day-core.js (per-date rules), progression.js, watch-import.js (v9.0.0)
                         (+ workout-engine.js, engine-helpers.js, engine-focus.js — v9 engine, BETA)
               components/ — workout-card.js, rule-card.js, checklist.js, fast-window.js
+                        + shell.js (nav, tiles, roadmap, check-in), timeline.js, trainer.js (v9.0.0)
                         (+ engine-session.js — v9 engine BETA renderer)
 
-Plans:        PLANS.default (= lite), PLANS.agro, PLANS.cut, PLANS.bulk, PLANS.maintenance, PLANS.cycle
+Plans:        PLANS.default (= lite), PLANS.agro, PLANS.cut, PLANS.bulk, PLANS.maintenance, PLANS.cycle, PLANS.forge
               (defined in plans/*.js; historical `default` key aliases LITE PROTOCOL)
 Active plan:  getActivePlan() — never reference PLANS[x] directly elsewhere
 Day types:    getDayType(dateStr) → 'fast' | 'light' | 'normal'
 Data writes:  always end with dispatch("EVENT_NAME")
 Dialogs:      showConfirm(), showAlert() — never native confirm/alert
 Dates:        dateToStr(d), strToDate(s), todayStr() — never toISOString()
-Cache:        sw.js CACHE_NAME = "protocol-health-v57" — bump on every significant push
-App version:  APP_VERSION = "8.10.13" — bump on notable updates (see Section 12)
+Cache:        sw.js CACHE_NAME = "protocol-health-v58" — bump on every significant push
+App version:  APP_VERSION = "9.0.0" — bump on notable updates (see Section 12)
 Update log:   UPDATE_LOG.md — every version bump must be documented here
 ```
 
@@ -922,7 +933,7 @@ As of v6.0.0 the app is a modular ES-module PWA, not a single-file app. Zero bui
 
 ```
 /
-├── app.html                  # Bootstrap: HTML + CSS + inline orchestration script (~6,931 lines as of v8.10.13)
+├── app.html                  # Bootstrap: HTML + CSS + inline orchestration script (~6,895 lines as of v9.0.0)
 ├── index.html                # Landing page (not the app entry point — that's app.html)
 ├── manifest.json             # PWA manifest
 ├── sw.js                     # Service worker (cache list covers every module file)
@@ -1161,9 +1172,9 @@ Procedure:
 
 Approximate targets. Exceeding them is a hint to split, not a failure.
 
-| File | Target | Actual (v8.10.13) | Status |
+| File | Target | Actual (v9.0.0) | Status |
 |------|--------|-----------------|--------|
-| `app.html` | ≤ 6,500 lines | ~6,931 | ⚠ marginally over soft limit; ok pending v8.4+ engine split |
+| `app.html` | ≤ 6,500 lines | ~6,895 | ⚠ marginally over soft limit; ok pending v8.4+ engine split |
 | Any `plans/*.js` | ≤ 800 lines | max 672 (cycle) | ✓ |
 | Any `modules/*.js` | ≤ 1,000 lines | max 964 (calibration) | ⚠ approaching limit |
 | Any `components/*.js` | ≤ 600 lines | max 635 (fast-window) | ⚠ over soft limit |

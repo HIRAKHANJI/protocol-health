@@ -8090,6 +8090,30 @@ High protein in a deep deficit + resistance training + intervals: Longland 2016 
 
 ---
 
+### v9.0.0 Additions — FORGE
+
+Prescriptions live in `plans/forge.js` (`X`, `WEEK`, `RAM`); progression rules in `modules/progression.js`. All sets stop 1-3 reps before failure. Reps per side where one-sided. Volume at full scale: 86 sets a week, back 14 : pressing 11 (push:pull under 1:1).
+
+| Exercise | Range | Progression | No-equipment twin | Safety |
+|---|---|---|---|---|
+| Lat pulldown | 6-8 | +1 plate when every set hits 8 | Heavy towel rows 6-10 | Pull to the collarbone, never behind the neck |
+| Rows (table, feet-raised) | 8-12 | knees bent → legs straight → feet raised → 3s lowering | same | Test the table first |
+| Chest press machine | 6-10 | +1 plate | Deep push-ups on books 6-12 | Shoulder blades back |
+| Preacher curl | 8-12 | +1 plate | Backpack curls | No bounce at the bottom |
+| Y-T-W raises | 12-15 | 2s holds → small weight | same | Light and strict |
+| Overhead triceps extension | 10-15 | +1 kg | same (backpack) | Elbows still |
+| Single-leg RDL | 8-10 | +2.5 kg | bodyweight | Stop on any pain shooting down the leg |
+| Leg extension | 12-15 | +1 plate | Wall sit 30-60 s | Pause at the top, no kicking |
+| Sliding leg curls | 8-12 | two legs → slow → one out, two back → one leg | same | Hips stay high |
+| Loaded crunch | 10-15 | +2.5 kg | bodyweight | Curl, do not sit up |
+| Copenhagen plank | 12-25 s | knee → foot on the chair | same | Skip on groin pain |
+| Bird dogs, dead bugs | 8-12 | slower → holds or weight | same | Lower back still |
+| Shin raises | 15-25 | feet further out | same | For running volume |
+| One-sided bag carries | 3 × 30 m | heavier bag | same | Stand tall |
+| Reaction drills, frog stand, tuck holds | 5-10 min | time | same | Fresh only, never to failure |
+
+Evidence: rep range and effort (Schoenfeld 2021, Plotkin 2022); a third of the volume holds muscle while loads stay heavy (Bickel 2011, https://pubmed.ncbi.nlm.nih.gov/21131862/); long-length isometrics (Oranchuk 2019).
+
 ## AUTO-PRESCRIPTION DATA MODEL
 
 > **Status: NOT YET IMPLEMENTED in `app.html`.** This section defines the data

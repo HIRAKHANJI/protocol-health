@@ -2,10 +2,12 @@
 // checklistNormal or checklistFast array. Called on init, plan change, and fast day toggle.
 export function renderTodayChecklist() {
   const plan = getActivePlan();
+  const _tl = document.getElementById('todayChecklistContainer');
+  if (plan.timeline && getDayType(todayStr()) !== 'fast') { if (_tl) renderTimeline(_tl); return; }
   const s = getSettings();
-  const cal = s.calories || 1500;
+  const cal = dayCeiling(todayStr());
   const dayType = getDayType(todayStr());
-  const day = new Date().getDay();
+  const day = appNow().getDay();
   const _rawItems = dayType === 'fast' ? plan.checklistFast : (dayType === 'light' && plan.checklistLight ? plan.checklistLight : plan.checklistNormal);
   const _supEnabled = s.supplementsEnabled !== false;
   const items = _rawItems.filter(item => !(item.group === 'SUPPLEMENTS' && !_supEnabled));
@@ -86,7 +88,7 @@ export function renderTodayChecklist() {
       // See evalCalorieStatus() in app.html for the spec (cut/bulk/maintenance branches).
       // Only RED (>=1.5×ceiling for cut, <=0.5×target for bulk) fails the day (calPass=false).
       const dc = getDayCalories(todayStr());
-      const ceiling = s.calories || 1500;
+      const ceiling = dayCeiling(todayStr());
       const actual = dc.total || 0;
       const goalMode = plan.goalMode || 'cut';
       const cs = evalCalorieStatus(actual, ceiling, goalMode, dc.hasData);
@@ -139,6 +141,7 @@ export function renderTodayChecklist() {
 
 // loadChecklist: reads today's checks from storage and applies done/undone CSS to each item
 export function loadChecklist() {
+  if (!document.querySelector('.check-item')) return; // timeline plans render straight from storage
   const log = getDayLog(todayStr());
   const checks = log.checks || {};
   document.querySelectorAll('.check-item').forEach(item=>{
@@ -254,7 +257,9 @@ export function toggleWaterExpand(el, itemId, target) {
 }
 
 export function onWaterInput(itemId, target, val) {
-  const liters = parseFloat(val) || 0;
+  const _c = document.getElementById('todayChecklistContainer');
+  if (_c && _c.dataset.renderedFor !== todayStr()) { dispatch('PLAN_CHANGED'); return; } // left open past midnight
+  const liters = Math.max(0, Math.min(20, parseFloat(val) || 0));
   saveDayLogField(todayStr(), { water: liters });
   updateWaterCardState(itemId, target, liters);
   dispatch('DAY_SAVED');
@@ -263,7 +268,7 @@ export function onWaterInput(itemId, target, val) {
 export function adjustWater(itemId, target, delta) {
   const input = document.getElementById('waterVal-' + itemId);
   if(!input) return;
-  const current = parseFloat(input.value) || 0;
+  const current = Number(getDayLog(todayStr()).water) || 0; // storage, not the possibly stale input
   const newVal = Math.max(0, Math.min(10, +(current + delta).toFixed(2)));
   input.value = newVal;
   onWaterInput(itemId, target, newVal);
@@ -282,6 +287,7 @@ export function updateWaterCardState(itemId, target, liters) {
 // Skips auto-status items (cal/workout) — those are synced separately via syncAutoStatusChecks.
 // Handles: regular items, sub-items, water items, auto-status items.
 export function saveAllChecks() {
+  if (!document.querySelector('.check-item')) return;
   const _c = document.getElementById('todayChecklistContainer');
   if (_c && _c.dataset.renderedFor && _c.dataset.renderedFor !== todayStr()) return; // stale (pre-midnight) checklist
   const log = getDayLog(todayStr());
@@ -330,9 +336,9 @@ export function syncAutoStatusChecks() {
 // refreshAutoItems: re-render auto-status items on the TODAY tab without full re-render
 // Called when food is logged or workout exercises are checked
 export function refreshAutoItems() {
-  const s = getSettings();
-  const cal = s.calories || 1500;
   const plan = getActivePlan();
+  if (plan.timeline && getDayType(todayStr()) !== 'fast') { renderTodayChecklist(); return; }
+  const cal = dayCeiling(todayStr());
   // Refresh calorie info card — update display AND pass/fail state
   document.querySelectorAll('.check-item[data-type="info"]').forEach(el => {
     const dc = getDayCalories(todayStr());
@@ -395,6 +401,10 @@ export function refreshAutoItems() {
 // resetToday: clears all checklist ticks for today and saves the cleared state
 export function resetToday() {
   showConfirm('RESET CHECKLIST', 'Clear all checked items for today?', () => {
+    if (!document.querySelector('.check-item')) {
+      const ds = todayStr(); dayChecklist(ds).forEach(i => setItemDone(ds, i.id, false));
+      dispatch('FOOD_LOGGED'); dispatch('DAY_SAVED'); renderTodayChecklist(); return;
+    }
     // Clear all manual items
     document.querySelectorAll('.check-item').forEach(i => {
       if(!i.dataset.auto) i.classList.remove('done','partial');

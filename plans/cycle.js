@@ -91,7 +91,7 @@ function _planWeek() {
   if (!s.startDate || !/^\d{4}-\d{2}-\d{2}$/.test(s.startDate)) return null;
   const [y, m, d] = s.startDate.split('-').map(Number);
   const start = new Date(y, m - 1, d);
-  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const now = appNow(); now.setHours(0, 0, 0, 0);
   const days = Math.floor((now - start) / 86400000);
   return days < 0 ? 1 : Math.floor(days / 7) + 1;
 }
@@ -330,7 +330,7 @@ export const cycle = {
         5: { label:'FRIDAY — LEGS + GLUTES + LOADED CORE', what:'Squat track, Bulgarians, single-leg hip thrusts, sliding curls, RDLs, calves, loaded crunch, carries.' },
         6: { label:'SATURDAY — SKILL + SPEED + CONDITIONING', what:'Handstand/L-sit/crow → shadowbox → rope' + (_ri >= 3 ? ' → dashes (' + _step.dash + ')' : '') + ' → sprint finisher 8 × 20s hard / 40s easy. Then batch-cook the week. Waist tape this morning.' }
       };
-      const _dowNow = new Date().getDay();
+      const _dowNow = appNow().getDay();
       let _t = _todayByDow[_dowNow];
       const _dtNow = (typeof getDayType === 'function') ? getDayType(_ds) : 'normal';
       if (_dtNow === 'fast' && !_t.fast) {

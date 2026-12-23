@@ -8,8 +8,8 @@
 // Tap any cell to open the day modal for details or to log past data.
 
 // calYear/calMonth track which month is currently displayed
-let calYear = new Date().getFullYear();
-let calMonth = new Date().getMonth();
+let calYear = appNow().getFullYear();
+let calMonth = appNow().getMonth();
 
 // changeMonth: moves the calendar forward (+1) or backward (-1) one month
 export function changeMonth(dir) {
@@ -18,9 +18,22 @@ export function changeMonth(dir) {
   renderCalendar();
 }
 
+// Back to the current month after midnight / a new month (v9.0.0).
+export function calendarToToday() { const d = appNow(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
+// Typed but unsaved day-modal fields survive a redraw.
+export function stashModalFields(ds) {
+  const f = {}, v = id => document.getElementById(id);
+  if (v('mNotes')) f.notes = v('mNotes').value; if (v('mEnergy')) f.energy = v('mEnergy').value || null;
+  const w = parseFloat(v('mWater')?.value); if (w >= 0 && w <= 20) f.water = w;
+  const sl = parseFloat(v('mSleep')?.value), st = parseFloat(v('mSteps')?.value); if (sl >= 0 && sl <= 24) f.sleepH = sl; if (st >= 0 && st <= 200000) f.steps = Math.round(st);
+  if (Object.keys(f).length) saveDayLogField(ds, f);
+  const kg = parseFloat(v('mWeight')?.value), had = (gs(SK.weights) || []).find(x => x.date === ds);
+  if (kg >= 40 && kg <= 250 && !(had && had.weight === kg)) saveWeight(ds, kg);
+}
+
 export function renderCalendar() {
   document.getElementById('monthTitle').innerHTML = `${MONTHS_LIST[calMonth]} <span>${calYear}</span>`;
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   const todayDateStr = todayStr();
   const firstDay = new Date(calYear,calMonth,1).getDay();
   const daysInMonth = new Date(calYear,calMonth+1,0).getDate();
@@ -45,7 +58,7 @@ export function renderCalendar() {
     const isFuture = dt>now;
     const isToday = dateStr === todayDateStr;
     const isFast = !!fastDays[dateStr];
-    const isLight = !!lightDays[dateStr];
+    const isLight = !isFast && !!lightDays[dateStr] && !planOnDate(dateStr).dated;
     const log = dayLogs[dateStr];
     const wt = weightMap[dateStr];
     const isPlanDay = planDaySet.has(dateStr);
@@ -105,7 +118,8 @@ export function renderCalendar() {
       }
       else if(log){
         const vc = getValidCheckCompletion(dateStr);
-        if(vc.done>0&&vc.done<vc.total){cls+=' cal-partial';partial++;}
+        const _some = vc.done>0 || log.workoutTodayDone>0; // a partly trained day is not a missed one
+        if(_some&&vc.done<vc.total){cls+=' cal-partial';partial++;}
         else if(vc.done===vc.total&&vc.total>0){cls+=' cal-done';done++;}
         else if(isPlanDay){cls+=' cal-missed';missed++;}
         // No log + not a plan day = no colour. No expectation, no failure.
@@ -147,20 +161,21 @@ export function openDayModal(dateStr, dt) {
   const fastDays = gs(SK.fastDays)||{};
   const isFast = !!fastDays[dateStr];
   const isToday = dateStr === todayStr();
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = appNow(); now.setHours(0,0,0,0);
   const isFuture = dt > now;
 
   document.getElementById('mTitle').textContent = dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   document.getElementById('mDate').textContent = dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 
   const isLight = isLightDay(dateStr);
-  const plan = getActivePlan();
+  const plan = planOnDate(dateStr);
 
   // Day type toggle buttons — fast and light are mutually exclusive
-  let html = `<button class="fast-toggle ${isFast?'active':''}" onclick="toggleFastDay('${dateStr}')">
+  // dated plans have no water-fast days, so the button only shows to undo one
+  let html = plan.dated && !isFast ? '' : `<button class="fast-toggle ${isFast?'active':''}" onclick="toggleFastDay('${dateStr}')">
     ${isFast?'⚡ WATER FAST DAY — TAP TO UNSET':'+ SET AS WATER FAST DAY'}
   </button>`;
-  html += `<button class="light-toggle ${isLight?'active':''}" onclick="toggleLightDay('${dateStr}')">
+  if(!plan.dated) html += `<button class="light-toggle ${isLight?'active':''}" onclick="toggleLightDay('${dateStr}')">
     ${isLight?'🍽 '+(plan.lightDayName||'LIGHT EATING DAY')+' — TAP TO UNSET':'+ SET AS '+(plan.lightDayName||'LIGHT EATING DAY')}
   </button>`;
 
@@ -186,38 +201,47 @@ export function openDayModal(dateStr, dt) {
       html += `<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);line-height:1.8">
         📅 Schedule day ${dayNum} of ${sched.totalDays} · ${sched.planName}</div>`;
     }
-    html += `<div style="text-align:center;padding:16px 0;font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted)">Future day — use the toggles above to pre-set day type</div>`;
+    if(plan.dated && !isFast) {
+      const _ph = plan.phaseFor(dateStr), _m = plan.menuFor(dateStr), _se = plan.sessionFor(dateStr);
+      html += `<div class="fg-card" style="border-left:3px solid ${_ph.color}"><div class="fg-card-t">${_ph.name}</div><div class="fg-row"><div><b>${_se.title}</b><span>${_se.rest ? 'Rest day' : '~' + _se.mins + ' min · ' + formatTime(_se.start)}</span></div></div>${_m.map(x => `<div class="fg-row"><div><b>${x.title}</b><span>${formatTime(x.time)}</span></div><div class="fg-num">${x.cal}<span>${x.p}g</span></div></div>`).join('')}<div class="fg-row"><div><b>Total</b></div><div class="fg-num">${plan.calForDate(dateStr)}</div></div></div>`;
+    } else html += `<div style="text-align:center;padding:16px 0;font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted)">Future day — use the toggles above to pre-set day type</div>`;
   } else {
     // Weight and water fields
     html += `
     <div class="field-group"><label class="field-label">Weight (kg) — morning, before food</label>
-    <input type="number" step="0.1" class="field-input" id="mWeight" value="${log.weight||''}" placeholder="e.g. 103.5"></div>
+    <input type="number" step="0.1" class="field-input" id="mWeight" value="${Number(log.weight)||''}" placeholder="e.g. 103.5"></div>
     <div class="field-group"><label class="field-label">Water intake (L)</label>
-    <input type="number" step="0.25" class="field-input" id="mWater" value="${log.water||''}" placeholder="e.g. 3.0"></div>`;
+    <input type="number" step="0.25" class="field-input" id="mWater" value="${Number(log.water)||''}" placeholder="e.g. 3.0"></div>
+    <div class="field-2"><div class="field-group"><label class="field-label">Sleep (hours)</label>
+    <input type="number" step="0.5" min="0" max="24" class="field-input" id="mSleep" value="${Number(log.sleepH)||''}" placeholder="e.g. 6"></div>
+    <div class="field-group"><label class="field-label">Steps</label>
+    <input type="number" step="100" min="0" max="200000" class="field-input" id="mSteps" value="${Number(log.steps)||''}" placeholder="e.g. 9000"></div></div>`;
 
     // Unified checklist — full items, same as TODAY tab
     const dayType = getDayType(dateStr);
-    const _modalSupEnabled = getSettings().supplementsEnabled !== false;
     if(isToday) {
       html += `<div class="field-group"><label class="field-label">Today's Checklist — tap items on TODAY tab to check off</label>
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);line-height:1.8">`;
-      const items = (dayType === 'fast' ? plan.checklistFast : (dayType === 'light' && plan.checklistLight ? plan.checklistLight : plan.checklistNormal)).filter(it => !(it.group === 'SUPPLEMENTS' && !_modalSupEnabled));
-      const checks = log.checks || {};
-      let doneCount = 0;
-      items.forEach(item => { if(checks[item.id]) doneCount++; });
-      html += `${doneCount}/${items.length} complete. Use the TODAY tab to check off items — this syncs automatically.</div></div>`;
+      const _vc = getValidCheckCompletion(dateStr);
+      html += `${_vc.done}/${_vc.total} complete. Use the TODAY tab to check off items — this syncs automatically.</div></div>`;
     } else {
       // Past day — show full interactive checklist
-      const items = (dayType === 'fast' ? plan.checklistFast : (dayType === 'light' && plan.checklistLight ? plan.checklistLight : plan.checklistNormal)).filter(it => !(it.group === 'SUPPLEMENTS' && !_modalSupEnabled));
+      const items = dayChecklist(dateStr);
       const checks = log.checks || {};
       let currentGroup = '';
-      html += `<div class="field-group"><label class="field-label">Day Checklist</label>`;
+      html += `<div class="field-group"><label class="field-label">Day Checklist</label>${plan.timeline && !isFast ? `<button class="tl-alt" style="width:100%;margin-bottom:8px" onclick="modalAll('${dateStr}')">I did all of it</button><div>` : ''}`;
       items.forEach(item => {
-        if(item.group !== currentGroup) {
+        if(!item.time && item.group !== currentGroup) {
           if(currentGroup) html += `</div>`;
           currentGroup = item.group;
           const tagColor = item.group==='MORNING'?'tag-morning':item.group==='EATING'?'tag-food':item.group==='EVENING'?'tag-evening':item.group==='FAST'?'tag-fast':item.group==='LIGHT'?'tag-light':item.group==='SUPPLEMENTS'?'tag-supplements':item.group==='NIGHT'?'tag-night':'tag-rules';
           html += `<div class="modal-check-group"><div class="modal-group-label ${tagColor}" style="margin-bottom:6px">${item.group}</div>`;
+        }
+        if(item.time) { // timeline item (dated plans)
+          const _d = isItemDone(item, dateStr, log), _tap = !item.auto && item.type !== 'water';
+          const _sw = item.meal && swapFor(dateStr, item.id);
+          html += `<div class="modal-check-item ${_d?'done':''}" ${_tap ? `onclick="modalToggle('${dateStr}','${item.id}')"` : 'style="cursor:default"'}><div class="modal-cb">${_d?'✓':''}</div><div><div class="m-title">${formatTime(item.time)} · ${_sw ? esc(_sw.name) : item.label}</div><div class="m-sub">${_sw ? _sw.cal + ' cal instead of the menu' : item.meal ? item.meal.cal + ' cal · ' + item.meal.p + 'g protein' : item.auto ? 'fills in from what you log' : item.sub}</div></div></div>`;
+          return;
         }
         const done = !!checks[item.id];
         let _sub = item.sub;
@@ -246,16 +270,10 @@ export function openDayModal(dateStr, dt) {
         } else if(item.type === 'info') {
           // Info card — calorie status. Severe overshoot (>50%) counts as failure.
           const _dc = getDayCalories(dateStr);
-          const _ceil = _modalS.calories || 1500;
-          const _act = _dc.total || 0;
-          let _infoBg = 'var(--surface)', _infoText = '0 / ' + _ceil + ' cal', _calFail = false;
-          if(_dc.hasData) {
-            if(_act <= _ceil) { _infoBg = 'rgba(76,175,80,0.15)'; _infoText = _act + ' / ' + _ceil + ' cal \u2714'; }
-            else if(_act <= _ceil * 1.5) { _infoBg = 'rgba(255,152,0,0.15)'; _infoText = _act + ' / ' + _ceil + ' cal \u00b7 ' + (_act-_ceil) + ' over'; }
-            else { _infoBg = 'rgba(244,67,54,0.15)'; _infoText = _act + ' / ' + _ceil + ' cal \u00b7 ' + (_act-_ceil) + ' over'; _calFail = true; }
-          }
+          const _cs = evalCalorieStatus(_dc.total || 0, dayCeiling(dateStr), plan.goalMode || 'cut', _dc.hasData);
+          const _infoBg = _cs.bgColor, _infoText = _cs.statusText, _calFail = !_cs.calPass, _good = _cs.band === 'green';
           html += `<div class="modal-check-item" style="background:${_infoBg};cursor:default">
-            <div style="width:22px;display:flex;align-items:center;justify-content:center">${_calFail ? '<span style="color:var(--danger);font-weight:bold;font-size:12px">\u2717</span>' : (_dc.hasData && _act <= _ceil ? '<span style="color:var(--accent);font-weight:bold;font-size:10px">\u2714</span>' : '')}</div>
+            <div style="width:22px;display:flex;align-items:center;justify-content:center">${_calFail ? '<span style="color:var(--danger);font-weight:bold;font-size:12px">\u2717</span>' : (_good ? '<span style="color:var(--accent);font-weight:bold;font-size:10px">\u2714</span>' : '')}</div>
             <div><div class="m-title">${_r.label}</div><div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text)">${_infoText}</div></div>
           </div>`;
         } else if(getAutoWorkoutIds(plan).includes(item.id) && getCountableWorkoutRows(dateStr) === 0) {
@@ -290,22 +308,27 @@ export function openDayModal(dateStr, dt) {
     const wxTotal = Object.keys(dayWChecks).length;
     const wxSummary = wxTotal > 0 ? `${wxDone}/${wxTotal} exercises done` : 'No exercises tracked';
     html += `<div class="field-group"><label class="field-label">Workout</label>`;
+    if(plan.sessionFor) {
+      const _x = (log.workoutSessions||{}).evening;
+      html += `<button class="tl-alt" style="width:100%" onclick="stashModalFields('${dateStr}');openTrainerFor('${dateStr}')">${plan.sessionFor(dateStr).title}${_x ? ' · ' + _x.done + '/' + _x.total + ' done' : ''} · ${isToday ? 'OPEN' : 'LOG IT'}</button></div>`;
+    } else {
     html += `<button id="mWorkoutBtn" onclick="toggleModalWorkoutChecklist('${dateStr}')" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all 0.15s">
       <span style="font-family:'DM Mono',monospace;font-size:0.68rem;color:${wxTotal>0&&wxDone===wxTotal?'var(--accent)':'var(--muted)'}">${wxSummary}</span>
       <span style="font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--accent);letter-spacing:1px">SEE WORKOUT CHECKLIST</span>
     </button>`;
     html += `<div id="mWorkoutPanel" style="display:none;margin-top:8px"></div></div>`;
+    }
 
     // Food log for this day
     const dayFoodData = getDayCalories(dateStr);
-    const mealCeiling = getSettings().calories || 1500;
+    const mealCeiling = dayCeiling(dateStr);
     html += `<div class="field-group"><label class="field-label">Food Log</label>`;
     if(dayFoodData.entries.length) {
       html += `<div class="food-log-wrap" style="margin-bottom:8px">`;
       dayFoodData.entries.forEach(e => {
         html += `<div class="food-entry">
           <div class="food-entry-info"><div class="food-entry-name">${esc(e.name)}</div>${e.notes ? `<div class="food-entry-notes">${esc(e.notes)}</div>` : ''}</div>
-          <div class="food-entry-cal">${e.calories}</div>
+          <div class="food-entry-cal">${Number(e.calories)||0}</div>
           <button class="food-entry-del" onclick="removeFoodFromModal('${dateStr}','${e.id}')">×</button>
         </div>`;
       });
@@ -371,12 +394,30 @@ export function openDayModal(dateStr, dt) {
       <span>🤒 Mark this day as sick / disrupted</span>
     </label>
     <div class="field-group"><label class="field-label">Notes</label>
-    <textarea class="field-input" id="mNotes" placeholder="How did today go?">${log.notes||''}</textarea></div>
+    <textarea class="field-input" id="mNotes" placeholder="How did today go?">${esc(log.notes||'')}</textarea></div>
     <button class="save-btn" onclick="saveDayLog('${dateStr}')">SAVE DAY</button>`;
   }
 
   document.getElementById('mBody').innerHTML = html;
-  document.getElementById('modalOverlay').classList.add('active');
+  const _ov = document.getElementById('modalOverlay'); if(!_ov.classList.contains('active')) { _ov.classList.add('active'); _ov.scrollTop = 0; document.getElementById('mBody').scrollTop = 0; document.getElementById('mBody').parentElement.scrollTop = 0; }
+}
+
+export function modalAll(ds) {
+  stashModalFields(ds);
+  dayChecklist(ds).forEach(it => {
+    if (it.type === 'water') { if ((Number(getDayLog(ds).water) || 0) < it.waterTarget) saveDayLogField(ds, { water: it.waterTarget }); }
+    else if (!it.auto && !isItemDone(it, ds)) setItemDone(ds, it.id, true);
+  });
+  dispatch('FOOD_LOGGED'); dispatch('DAY_SAVED'); openDayModal(ds, strToDate(ds));
+}
+export function modalToggle(ds, id) {
+  const it = dayChecklist(ds).find(i => i.id === id); if (!it) return;
+  stashModalFields(ds);
+  setItemDone(ds, id, !isItemDone(it, ds));
+  if (it.meal) dispatch('FOOD_LOGGED');
+  dispatch('DAY_SAVED');
+  const b = document.getElementById('mBody').parentElement, y = b.scrollTop, y2 = document.getElementById('mBody').scrollTop;
+  openDayModal(ds, strToDate(ds)); b.scrollTop = y; document.getElementById('mBody').scrollTop = y2;
 }
 
 // toggleModalCheck: called when a past-day checklist item is tapped inside the day modal.
@@ -430,7 +471,7 @@ export function toggleModalWorkoutChecklist(dateStr) {
     return;
   }
 
-  const plan = getActivePlan();
+  const plan = planOnDate(dateStr);
   const s = getSettings();
   const targetDow = strToDate(dateStr).getDay();
   const targetDay = DAYS_SHORT[targetDow]; // 'MON', 'TUE', etc.
@@ -549,7 +590,7 @@ export function toggleModalWorkoutEx(el, dateStr, wid) {
     // v8.10.9: only the plan's declared session items — this used to overwrite
     // hand-ticked items (e.g. bone broth) that merely shared an id — and give
     // morning items the same evening fallback TODAY uses.
-    getAutoWorkoutIds(getActivePlan()).forEach(itemId => {
+    getAutoWorkoutIds(planOnDate(dateStr)).forEach(itemId => {
       const sessType = wim[itemId] || 'evening';
       const sess = sessions[sessType] || (sessType === 'morning' ? sessions['evening'] : null);
       if(sess && sess.total > 0) {
@@ -580,6 +621,7 @@ export function toggleModalWorkoutEx(el, dateStr, wid) {
 // so the UI immediately reflects the change (fast protocol box appears/disappears).
 // Also clears light day if setting fast (mutually exclusive).
 export function toggleFastDay(dateStr) {
+  stashModalFields(dateStr);
   const fd = gs(SK.fastDays)||{};
   // v8.0.0 (H3 fix): record explicit user unsets so a later schedule extension
   // doesn't auto-re-mark the date. Mark TURNED-ON dates remove any prior unset
@@ -610,6 +652,7 @@ export function toggleFastDay(dateStr) {
 // toggleLightDay: marks or unmarks a date as a light eating day, then re-opens the modal.
 // Also clears fast day if setting light (mutually exclusive).
 export function toggleLightDay(dateStr) {
+  stashModalFields(dateStr);
   const ld = gs(SK.lightDays)||{};
   // v8.0.0 (H3 fix): track explicit unsets in SK.lightDayUnsets, parallel to fastDayUnsets.
   const ldu = gs(SK.lightDayUnsets)||{};
@@ -639,35 +682,10 @@ export function toggleLightDay(dateStr) {
 // saveDayLog: reads all fields from the open day modal and writes them to SK.dayLogs.
 // If a weight was entered it also adds/updates the weight log entry for that date.
 export function saveDayLog(dateStr) {
-  const wt = parseFloat(document.getElementById('mWeight')?.value);
-  const water = parseFloat(document.getElementById('mWater')?.value);
-  const energy = document.getElementById('mEnergy')?.value||null;
-  const notes = document.getElementById('mNotes')?.value||'';
-
-  const fields = { energy: energy||null, notes, ts: Date.now() };
-  if(!isNaN(water) && water >= 0) fields.water = water;
-  saveDayLogField(dateStr, fields);
-
-  if(!isNaN(wt) && wt >= 40 && wt <= 250) {
-    const weights = gs(SK.weights)||[];
-    const idx = weights.findIndex(w=>w.date===dateStr);
-    if(idx>=0) weights.splice(idx,1);
-    weights.unshift({date:dateStr, weight:wt, ts:Date.now()});
-    weights.sort((a,b)=>b.date.localeCompare(a.date));
-    ss(SK.weights, weights);
-    saveDayLogField(dateStr, { weight: wt });
-    renderWeights();
-    // v7.10.1: parity with logWeight / logWeightFromToday — when saveDayLog
-    // writes the latest weight, settings.currentKg and TDEE must resync, or
-    // the goal calculator + projection keep using stale weight. Both helpers
-    // are no-ops when the saved weight isn't the latest, so the past-date
-    // edit path is safe.
-    if (typeof syncCurrentKgFromLatestWeight === 'function') syncCurrentKgFromLatestWeight();
-    if (typeof recomputeAndApplyTDEE === 'function') recomputeAndApplyTDEE();
-    dispatch('WEIGHT_LOGGED');
-  }
+  stashModalFields(dateStr);
   closeModal();
   dispatch('DAY_SAVED');
+  if(dateStr === todayStr()) renderTodayChecklist();
 }
 
 export function closeModal() {
