@@ -290,7 +290,7 @@ export const MIGRATIONS = [
       const settings = data['ph_st_v1'] || {};
       const FAST_DOW_BY_PLAN = {
         default: [0, 3, 6], agro: [0, 3, 6],
-        cut: [], bulk: [], maintenance: []
+        cut: [], bulk: [], maintenance: [], cycle: [0]
       };
       const fastDow = FAST_DOW_BY_PLAN[settings.plan || 'default'] || [];
       const sessionsByDate = {};

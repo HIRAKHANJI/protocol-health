@@ -4,6 +4,41 @@ All version history for the app. Each entry records version number, date, scope,
 
 ---
 
+## Version 9.0.0 — 2026-12-24
+
+**Scope:** Major. New dated plan (FORGE), automatic progression, new navigation, and the fixes from a full security + calculation scan. Schema stays v7 (one additive key).
+**Banner:** "New look: four tabs, tap your day in order. New plan FORGE (24 Dec to 31 Mar) that sets food, training and weights by itself. Your data is safe."
+**CACHE_NAME:** v57 → v58.
+
+### New
+
+- **FORGE** (`plans/forge.js`): dated 14-week plan. Calories, menu, supplements, times, session and expected weight come from the date. Ramadan times are calculated from the sun; both moon dates can be moved.
+- **Automatic progression** (`modules/progression.js`, `components/trainer.js`): tap a set when done; next reps, weight or variation is worked out from the log (`SK.trainLog`, `ph_tl_v1`). Steps back after two misses, a two-week gap or sickness. "No equipment" and "Short on time" switches.
+- **TODAY as a timeline** (`components/timeline.js`): one tap on a meal logs its food. Quick tiles for food, water, weight, sleep, steps.
+- **Four bottom tabs, roadmap, two-week check-in, weight chart with the expected band** (`components/shell.js`). Settings folded into five groups. Rare controls are in folds. Muted text is lighter, tap targets larger.
+- **Watch (experimental)** (`modules/watch-import.js`): imports Zepp ACTIVITY/SLEEP CSV files. A web app cannot read the watch directly.
+
+### Fixed: calculations
+
+- Past days are judged by the plan and calorie target of that day (`settings.planLog`, `modules/day-core.js`). Launch no longer rewrites old days; ticks it had moved aside come back.
+- Changing plan clears the old plan's future fast/light days. Goal calculator counts light days on a cut and uses the plan being previewed. Observed TDEE no longer includes food eaten after the last weigh-in.
+- Eating after a long fast finishes it instead of marking it broken; cancelling no longer leaves the timer running under meals; deleting the food un-breaks it. Fast-day ticks survive a reload during a fast.
+- Water stays right past midnight. Goal bar measures from the schedule's start weight. Bulk calorie card was upside down. Calendar follows a new month. Opening WORKOUTS no longer writes to the log. Exercise levels are remembered past 90 days.
+- "Delete day log" removes only what it says. The day window keeps typed notes and weight while you edit food.
+
+### Fixed: data safety
+
+- Restore checks every value, truly replaces, upgrades older backups, puts everything back if a write fails, then restarts the app. Damaged parts are named, not written.
+- An unreadable storage key heals from the mirror and the original is kept; before, it was replaced by an empty one.
+- The "app did not load" message no longer suggests clearing site data (that erases everything). It offers REPAIR.
+- Service worker: installs fresh copies only, never mixes versions, opens offline from any app address. Content security policy added. Notes are escaped.
+
+### Verification
+
+Day-by-day simulation of the full plan (six kinds of user, 112 days each), 35 misuse checks, 21 restore checks including damaged and hostile files, all seven plans plus a new install, and a live v8.10.13 → v9.0.0 upgrade followed by offline use. Not yet tested on a real phone.
+
+---
+
 ## Version 8.10.13 — 2026-11-26
 
 **Scope:** Patch (CYCLE max-recomp update — owner-approved after a 3,000-run simulation review; stays on 8.10.x because 9.0.0 is reserved for the Workout Engine). Small generic light-day hooks in `app.html`, `modules/calendar.js`, `components/checklist.js`, `modules/schedule-html.js`. No SK key, settings or migration change.

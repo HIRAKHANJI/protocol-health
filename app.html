@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="PH_LOGO_192.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -28,7 +29,7 @@
   --light: #f0b27a;
   --light-dim: rgba(240,178,122,0.15);
   --text: #e8e8e8;
-  --muted: #555;
+  --muted: #8a8a8a; /* was #555: too dark to read on black */
   --danger: #ff4444;
   --green: #3ddc84;
   --green-dim: rgba(61,220,132,0.1);
@@ -39,31 +40,164 @@ html, body { scrollbar-width:none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display:none; }
 * { -ms-overflow-style:none; }
 *::-webkit-scrollbar { display:none; }
-body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; padding-bottom:50px; overflow-x:hidden; }
+body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; padding-bottom:calc(76px + env(safe-area-inset-bottom)); overflow-x:hidden; }
 
-/* HEADER */
-.header { padding:22px 18px 12px; border-bottom:1px solid var(--border); display:flex; align-items:flex-end; justify-content:space-between; }
-.header-left h1 { font-family:'Bebas Neue',sans-serif; font-size:2.6rem; letter-spacing:3px; color:var(--accent); line-height:1; }
-.header-left p { font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-top:3px; }
-.header-right { display:flex; align-items:center; gap:10px; }
-.weight-badge { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:6px 12px; text-align:right; }
-.weight-badge .w-num { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; color:var(--accent2); line-height:1; }
-.weight-badge .w-label { font-family:'DM Mono',monospace; font-size:0.5rem; color:var(--muted); letter-spacing:1px; }
-.settings-btn { background:var(--surface2); border:1px solid var(--border); border-radius:8px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; font-size:1rem; flex-shrink:0; }
-.settings-btn:hover { border-color:var(--accent); }
+/* TOP BAR + NAV (v9.0.0) */
+button { font-family:inherit; }
+.top { display:flex; align-items:center; gap:10px; padding:calc(12px + env(safe-area-inset-top)) 16px 8px; }
+.top-n { font-family:'Bebas Neue',sans-serif; font-size:1.35rem; letter-spacing:2.5px; color:var(--accent); line-height:1; }
+.top-p { margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; background:none; border:1px solid var(--border); border-radius:20px; padding:8px 13px; font-family:'DM Mono',monospace; font-size:.68rem; color:var(--text); cursor:pointer; white-space:nowrap; min-height:42px; }
+.top-s { flex:0 0 42px; height:42px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:1.1rem; cursor:pointer; }
+.nav { position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; background:rgba(14,14,14,.97); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
+.nav-b { flex:1; min-height:58px; background:none; border:none; color:#8a8a8a; font-family:'DM Mono',monospace; font-size:.64rem; letter-spacing:.5px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+.nav-b i { font-style:normal; font-size:1rem; line-height:1; }
+.nav-b.on { color:var(--accent); }
+.seg { display:flex; gap:6px; padding:2px 16px 0; }
+.seg:empty { display:none; }
+.seg button { flex:1; min-height:40px; background:var(--surface); border:1px solid var(--border); border-radius:9px; color:#9a9a9a; font-size:.82rem; cursor:pointer; }
+.seg button.on { background:var(--surface2); border-color:var(--accent); color:var(--text); }
 
-/* PLAN BADGE */
-.plan-badge { padding:4px 10px; background:var(--surface2); border:1px solid var(--border); border-radius:20px; font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin:8px 18px; display:inline-block; }
-.plan-badge.agro { border-color:#ff6b35; color:#ff6b35; background:rgba(255,107,53,0.08); }
-.plan-badge.cut { border-color:#4ecdc4; color:#4ecdc4; background:rgba(78,205,196,0.08); }
-.plan-badge.bulk { border-color:#f7dc6f; color:#f7dc6f; background:rgba(247,220,111,0.08); }
-.plan-badge.maint { border-color:#82e0aa; color:#82e0aa; background:rgba(130,224,170,0.08); }
+/* QUICK TILES */
+.qts { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:14px; }
+.qt { grid-column:span 2; position:relative; background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.qt.wide { grid-column:span 3; }
+.qt.ok { border-color:rgba(61,220,132,.45); }
+.qt.over { border-color:var(--accent2); }
+.qt-m { width:100%; min-height:74px; background:none; border:none; color:var(--text); text-align:left; padding:10px 12px 12px; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+.qt-l { font-family:'DM Mono',monospace; font-size:.62rem; letter-spacing:1px; color:#8a8a8a; }
+.qt-v { font-family:'Bebas Neue',sans-serif; font-size:1.55rem; line-height:1; letter-spacing:.5px; }
+.qt-v em { font-style:normal; font-size:.95rem; color:#8a8a8a; margin-left:4px; }
+.qt-s { font-size:.72rem; color:#9a9a9a; }
+.qt-bar { position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--surface2); }
+.qt-bar i { display:block; height:100%; background:var(--accent); }
+.qt.over .qt-bar i { background:var(--accent2); }
+.qt-x { position:absolute; top:8px; right:8px; width:40px; height:40px; border-radius:9px; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:1.1rem; cursor:pointer; }
 
-/* TABS */
-.tabs { display:flex; border-bottom:1px solid var(--border); overflow-x:auto; scrollbar-width:none; }
-.tabs::-webkit-scrollbar { display:none; }
-.tab { flex:1; min-width:55px; padding:11px 4px; background:none; border:none; color:var(--muted); font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:1px; text-transform:uppercase; cursor:pointer; border-bottom:2px solid transparent; transition:all 0.2s; white-space:nowrap; }
-.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+/* TIMELINE */
+.tl-now { background:var(--surface); border:1px solid var(--accent); border-radius:14px; padding:15px; margin-bottom:14px; }
+.tl-now.all { border-color:var(--green); }
+.tl-now-t { font-family:'DM Mono',monospace; font-size:.66rem; letter-spacing:1px; color:var(--accent); margin-bottom:5px; }
+.tl-now h3 { font-size:1.08rem; font-weight:500; line-height:1.3; }
+.tl-now p { font-size:.85rem; color:#a5a5a5; line-height:1.5; margin-top:4px; }
+.tl-mac { font-family:'DM Mono',monospace; font-size:.78rem; color:var(--accent2); margin-top:7px; }
+.tl-btns { display:flex; gap:8px; margin-top:12px; }
+.tl-go { flex:1; min-height:48px; padding:0 16px; background:var(--accent); color:#0a0a0a; border:none; border-radius:10px; font-family:'Bebas Neue',sans-serif; font-size:1.15rem; letter-spacing:1px; cursor:pointer; }
+.tl-alt { min-height:48px; padding:0 14px; background:var(--surface2); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:.82rem; cursor:pointer; }
+.tl-catch { width:100%; min-height:44px; margin-top:6px; background:none; border:none; color:#a5a5a5; font-size:.82rem; text-decoration:underline; cursor:pointer; }
+.tl-list { border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface); }
+.tl-i { width:100%; min-height:52px; display:flex; align-items:flex-start; gap:11px; padding:12px; background:none; border:none; border-top:1px solid var(--border); color:var(--text); text-align:left; cursor:pointer; }
+.tl-i:first-child { border-top:none; }
+.tl-i.cur { background:rgba(200,245,66,.05); }
+.tl-t { flex:0 0 58px; font-family:'DM Mono',monospace; font-size:.68rem; color:#8a8a8a; padding-top:3px; }
+.tl-c { flex:0 0 22px; height:22px; border:1.5px solid #444; border-radius:6px; color:transparent; font-size:.8rem; line-height:19px; text-align:center; }
+.tl-i.auto .tl-c { border-style:dashed; }
+.tl-i.done .tl-c { background:var(--green); border-color:var(--green); border-style:solid; color:#0a0a0a; }
+.tl-b { flex:1; min-width:0; }
+.tl-b b { display:block; font-weight:500; font-size:.92rem; line-height:1.35; }
+.tl-b i { display:block; font-style:normal; font-size:.78rem; color:#959595; line-height:1.45; margin-top:2px; }
+.tl-i.done .tl-b b { color:#8a8a8a; }
+.tl-k { font-family:'DM Mono',monospace; font-size:.72rem; color:var(--accent2); padding-top:3px; white-space:nowrap; }
+
+/* TRAINER */
+.tr-past, .tr-flag { background:rgba(245,166,35,.1); border:1px solid rgba(245,166,35,.4); border-radius:10px; padding:11px 13px; font-size:.84rem; margin-bottom:12px; line-height:1.45; }
+.tr-past button { float:right; background:none; border:none; color:var(--accent2); text-decoration:underline; font-size:.84rem; padding:4px; cursor:pointer; }
+.tr-head { border-left:3px solid; padding:2px 0 2px 13px; margin:4px 0 14px; }
+.tr-ph { font-family:'DM Mono',monospace; font-size:.68rem; letter-spacing:1px; }
+.tr-head h2 { font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:1.75rem; letter-spacing:1px; line-height:1.1; }
+.tr-head p { font-size:.85rem; color:#a5a5a5; line-height:1.5; }
+.tr-bar { height:4px; background:var(--surface2); border-radius:2px; margin-top:9px; overflow:hidden; }
+.tr-bar i { display:block; height:100%; background:var(--accent); }
+.tr-modes { display:flex; gap:8px; margin-bottom:12px; }
+.tr-modes button { flex:1; min-height:44px; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:#b5b5b5; font-size:.82rem; cursor:pointer; }
+.tr-modes button.on { border-color:var(--accent); color:var(--accent); }
+.tr-warm { font-size:.84rem; color:#a5a5a5; line-height:1.5; margin-bottom:12px; }
+.tr-ex { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; }
+.tr-ex.done { border-color:rgba(61,220,132,.4); }
+.tr-top { display:flex; gap:10px; justify-content:space-between; }
+.tr-name { font-weight:500; font-size:1rem; line-height:1.3; }
+.tr-cue { font-size:.8rem; color:#959595; line-height:1.45; margin-top:3px; }
+.tr-m { font-family:'DM Mono',monospace; font-size:.66rem; color:#8a8a8a; text-align:right; flex:0 0 74px; }
+.tr-note { font-size:.82rem; line-height:1.45; margin-top:9px; color:#b5b5b5; }
+.tr-note.up { color:var(--accent); }
+.tr-note.comeback, .tr-note.down { color:var(--accent2); }
+.tr-note span { display:block; font-family:'DM Mono',monospace; font-size:.72rem; color:#8a8a8a; margin-top:2px; }
+.tr-load { display:flex; align-items:center; gap:8px; margin-top:10px; }
+.tr-load button, .tr-step button { min-width:44px; height:44px; background:var(--surface2); border:1px solid var(--border); border-radius:9px; color:var(--text); font-size:1.1rem; cursor:pointer; }
+.tr-load input { width:78px; height:44px; background:var(--bg); border:1px solid var(--border); border-radius:9px; color:var(--text); text-align:center; font-family:'DM Mono',monospace; font-size:1rem; }
+.tr-load span { font-size:.8rem; color:#959595; }
+.tr-sets { display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; align-items:center; }
+.tr-set { min-width:54px; height:48px; padding:0 10px; border-radius:11px; background:none; border:1.5px dashed #4a4a4a; color:#a5a5a5; font-family:'DM Mono',monospace; font-size:1rem; cursor:pointer; }
+.tr-set.on { background:rgba(61,220,132,.14); border:1.5px solid var(--green); color:var(--text); }
+.tr-set.sel { outline:2px solid var(--accent); outline-offset:2px; }
+.tr-all { min-height:48px; padding:0 13px; background:none; border:none; color:#a5a5a5; font-size:.82rem; text-decoration:underline; cursor:pointer; }
+.tr-ok { color:var(--green); font-size:1.2rem; padding:0 8px; }
+.tr-step { display:flex; align-items:center; gap:9px; margin-top:11px; font-size:.84rem; color:#a5a5a5; flex-wrap:wrap; }
+.tr-step b { font-family:'DM Mono',monospace; color:var(--text); min-width:34px; text-align:center; }
+.tr-step .ghost { background:none; border:none; font-size:.82rem; text-decoration:underline; padding:0 8px; }
+.tr-lv { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:.76rem; color:#8a8a8a; font-family:'DM Mono',monospace; }
+.tr-lv button { min-height:40px; padding:0 10px; background:none; border:none; color:#a5a5a5; font-size:.78rem; text-decoration:underline; cursor:pointer; }
+.tr-lv button:disabled { opacity:.3; }
+.tr-do { width:100%; display:flex; gap:12px; align-items:flex-start; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; color:var(--text); cursor:pointer; }
+.tr-do b { display:block; font-weight:500; font-size:.96rem; }
+.tr-do i { display:block; font-style:normal; font-size:.82rem; color:#959595; line-height:1.5; margin-top:2px; }
+.tr-box { flex:0 0 24px; height:24px; border:1.5px solid #4a4a4a; border-radius:7px; text-align:center; line-height:21px; color:transparent; }
+.tr-do.done { border-color:rgba(61,220,132,.4); }
+.tr-do.done .tr-box { background:var(--green); border-color:var(--green); color:#0a0a0a; }
+.tr-fin { text-align:center; color:var(--green); padding:14px; font-size:.92rem; }
+
+/* PLAN CARDS + ROADMAP */
+.fg-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+.fg-card p { font-size:.86rem; color:#a5a5a5; line-height:1.55; margin:4px 0 10px; }
+.fg-card p:last-child { margin-bottom:0; }
+.fg-card .tl-go, .fg-card > .tl-alt { width:100%; }
+.fg-card-t { font-family:'DM Mono',monospace; font-size:.68rem; letter-spacing:.8px; color:#959595; margin-bottom:6px; }
+.fg-h { font-weight:500; font-size:1.08rem; line-height:1.3; }
+.fg-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--border); font-size:.88rem; line-height:1.45; }
+.fg-card-t + .fg-row { border-top:none; }
+.fg-row b { font-weight:500; }
+.fg-row span { display:block; color:#959595; font-size:.78rem; }
+.fg-num { font-family:'DM Mono',monospace; font-size:.82rem; color:var(--accent2); text-align:right; white-space:nowrap; }
+.rm { border-left:3px solid var(--c); background:var(--surface); border-radius:0 12px 12px 0; padding:12px 14px; margin-bottom:8px; }
+.rm.past { opacity:.55; }
+.rm.now { background:var(--surface2); outline:1px solid var(--c); }
+.rm-d { font-family:'DM Mono',monospace; font-size:.7rem; color:#959595; display:flex; justify-content:space-between; gap:8px; }
+.rm-d b { color:var(--c); font-weight:500; }
+.rm-n { font-family:'Bebas Neue',sans-serif; font-size:1.25rem; letter-spacing:.8px; }
+.rm p { font-size:.83rem; color:#a5a5a5; line-height:1.5; }
+.rm-k { font-family:'DM Mono',monospace; font-size:.74rem; color:var(--accent2); margin-top:5px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.rm-dates { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.rm-dates label { font-size:.78rem; color:#959595; }
+.rm-dates input { width:100%; min-height:44px; margin-top:5px; background:var(--bg); border:1px solid var(--border); border-radius:9px; color:var(--text); padding:0 8px; font-family:'DM Mono',monospace; font-size:.8rem; color-scheme:dark; }
+.wc { width:100%; height:auto; display:block; }
+.wc text { fill:#8a8a8a; font-size:9px; font-family:'DM Mono',monospace; }
+
+/* FOLDS + QUICK SHEET */
+details.more { border:1px solid var(--border); border-radius:12px; margin:12px 0; background:var(--surface); padding:0 13px; }
+details.more > summary, details.sg > summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; list-style:none; font-size:.9rem; color:#c5c5c5; }
+details.more > summary::-webkit-details-marker, details.sg > summary::-webkit-details-marker { display:none; }
+details.more > summary::after, details.sg > summary::after { content:'+'; font-family:'DM Mono',monospace; color:#8a8a8a; font-size:1.1rem; }
+details[open] > summary::after { content:'−'; }
+details.more[open] { padding-bottom:13px; }
+details.more .reset-btn { width:100%; margin-top:8px; }
+.reset-btn, .month-nav-btn { min-height:44px; }
+details.sg { border-top:1px solid var(--border); }
+details.sg > summary { font-size:1rem; color:var(--text); min-height:56px; }
+details.sg > summary span { margin-left:auto; margin-right:12px; font-size:.76rem; color:#8a8a8a; }
+.od, .sel-dated .nd, body.dated #manageSchedBtn, body.dated #projectionStrip { display:none !important; }
+.sel-dated .od { display:block !important; }
+.qs { position:fixed; inset:0; z-index:950; background:rgba(0,0,0,.7); display:none; align-items:flex-end; }
+.qs.active { display:flex; }
+.qs-b { width:100%; background:var(--surface); border-top:1px solid var(--border); border-radius:18px 18px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); }
+.qs-b h3 { font-weight:500; font-size:1.05rem; text-align:center; }
+.qs-r { display:flex; gap:10px; justify-content:center; margin-top:14px; }
+.qs-r button { width:58px; height:58px; border-radius:13px; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:1.5rem; cursor:pointer; }
+.qs-r input { width:150px; height:58px; background:var(--bg); border:1px solid var(--border); border-radius:13px; color:var(--text); text-align:center; font-family:'Bebas Neue',sans-serif; font-size:1.9rem; }
+.qs-r input.bad { border-color:var(--danger); }
+.qs-u { text-align:center; font-size:.78rem; color:#959595; margin-top:6px; }
+.qs-a { display:flex; gap:10px; margin-top:16px; }
+.qs-a .tl-alt { flex:0 0 100px; }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation-duration:.01ms !important; } }
 
 /* SECTIONS */
 .section { display:none; padding:14px 18px; }
@@ -524,7 +658,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 .update-banner-close:hover { border-color:var(--accent); color:var(--accent); }
 
 /* SW RELOAD BANNER — shown when service worker detects new content in background */
-.sw-reload-banner { position:fixed; bottom:60px; left:12px; right:12px; z-index:9998; background:var(--surface2); border:1px solid var(--accent); border-radius:10px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; transform:translateY(calc(100% + 80px)); transition:transform 0.3s ease; box-shadow:0 -4px 20px rgba(0,0,0,0.5); }
+.sw-reload-banner { position:fixed; bottom:78px; left:12px; right:12px; z-index:9998; background:var(--surface2); border:1px solid var(--accent); border-radius:10px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; transform:translateY(calc(100% + 80px)); transition:transform 0.3s ease; box-shadow:0 -4px 20px rgba(0,0,0,0.5); }
 .sw-reload-banner.visible { transform:translateY(0); }
 .sw-reload-text { font-family:'DM Mono',monospace; font-size:0.68rem; color:var(--muted); letter-spacing:0.5px; line-height:1.4; }
 .sw-reload-text strong { color:var(--accent); font-weight:500; }
@@ -535,10 +669,10 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 /* FOOD LOG */
 .food-log-wrap { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
 .food-input-row { display:flex; gap:6px; padding:10px; }
-.food-input-row input { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:8px 10px; color:var(--text); font-family:'DM Mono',monospace; font-size:0.8rem; outline:none; transition:border-color 0.15s; }
+.food-input-row input { flex:1; min-width:0; min-height:44px; background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:8px 10px; color:var(--text); font-family:'DM Mono',monospace; font-size:0.8rem; outline:none; transition:border-color 0.15s; }
 .food-input-row input:focus { border-color:var(--accent); }
 .food-input-row input::placeholder { color:var(--muted); }
-.food-input-name { min-width:0; flex:2 !important; }
+.food-input-name { min-width:0; width:100%; flex:2 !important; }
 .food-input-cal { max-width:80px; flex:0 0 80px !important; }
 .food-input-notes { min-width:0; }
 .food-add-btn { background:var(--accent); color:#000; border:none; border-radius:7px; padding:8px 12px; font-family:'Bebas Neue',sans-serif; font-size:0.8rem; letter-spacing:1px; cursor:pointer; white-space:nowrap; flex-shrink:0; }
@@ -654,75 +788,17 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   <button class="sw-reload-x" onclick="dismissSwBanner()" aria-label="Dismiss">&times;</button>
 </div>
 
-<div class="header">
-  <div class="header-left">
-    <h1>PROTOCOL</h1>
-    <p id="planSubtitle">No gym. No excuses. No loop.</p>
-  </div>
-  <div class="header-right">
-    <div class="weight-badge">
-      <div class="w-num" id="currentWeightDisplay">—</div>
-      <div class="w-label">KG NOW</div>
-    </div>
-    <div class="settings-btn" onclick="openSettings()" title="Settings">⚙</div>
-  </div>
+<div class="top">
+  <div class="top-n">PROTOCOL</div>
+  <button class="top-p" id="phasePill" onclick="goGroup('plan')"></button>
+  <button class="top-s" onclick="openSettings()" aria-label="Settings">⚙</button>
 </div>
-
-<div class="plan-badge" id="planBadge">LITE PROTOCOL</div>
-
-<div class="tabs">
-  <button class="tab active" onclick="switchTab('today',this)">TODAY</button>
-  <button class="tab" onclick="switchTab('months',this)">MONTHS</button>
-  <button class="tab" onclick="switchTab('workouts',this)">WORKOUTS</button>
-  <button class="tab" onclick="switchTab('nutrition',this)">NUTRITION</button>
-  <button class="tab" onclick="switchTab('track',this)">TRACK</button>
-  <button class="tab" onclick="switchTab('rules',this)">RULES</button>
-</div>
+<!-- kept for the code that writes to them; the pill and tiles show this now -->
+<div hidden><span id="planSubtitle"></span><span id="planBadge"></span><span id="currentWeightDisplay"></span><span id="todayCalStripVal"></span></div>
+<div class="seg" id="segBar"></div>
 
 <!-- ══ TODAY ══ -->
 <div class="section active" id="tab-today">
-  <div style="height:10px"></div>
-  <div class="goal-strip">
-    <div class="goal-block"><div class="goal-val current" id="gs-current">—</div><div class="goal-lbl">Current</div></div>
-    <div class="goal-divider"></div>
-    <div class="goal-block"><div class="goal-val target" id="gs-target">—</div><div class="goal-lbl">Target</div></div>
-    <div class="goal-divider"></div>
-    <div class="goal-block"><div class="goal-val remain" id="gs-remain">—</div><div class="goal-lbl">To go</div></div>
-    <div class="goal-divider"></div>
-    <div class="goal-bar-wrap">
-      <div class="goal-bar-track"><div class="goal-bar-fill" id="goalBarFill" style="width:0%"></div></div>
-      <div class="goal-pct" id="goalPct">0% done</div>
-    </div>
-  </div>
-  <div class="duration-strip" id="durationStrip">
-    <div class="duration-top"><span id="durationLabel">PLAN PROGRESS</span><span class="dpct" id="durationPct">0%</span></div>
-    <div class="duration-bar-track"><div class="duration-bar-fill" id="durationFill" style="width:0%"></div></div>
-  </div>
-  <!-- PROJECTION STRIP -->
-  <div class="projection-strip" id="projectionStrip">
-    <div class="projection-row">
-      <span class="projection-label">PROJECTED SUNDAY WEIGHT</span>
-      <div class="projection-vals">
-        <span class="proj-main" id="projSundayKg">—</span>
-        <span class="proj-sub" id="projDelta"></span>
-      </div>
-    </div>
-    <div class="proj-divider"></div>
-    <div class="projection-row">
-      <span class="proj-range" id="projRange">LOW — <span id="projLow">—</span> · HIGH — <span id="projHigh">—</span></span>
-    </div>
-    <div class="proj-basis" id="projBasis">Log weight daily for projection to calculate.</div>
-  </div>
-  <div id="activePlanBanner" style="border-radius:8px;padding:10px 13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);">
-    <div>
-      <div style="font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">ACTIVE PLAN</div>
-      <div id="activePlanName" style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;">LITE PROTOCOL</div>
-    </div>
-    <div style="text-align:right">
-      <div style="font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:1px;color:var(--muted);margin-bottom:3px;">CAL CEILING</div>
-      <div id="activePlanCal" style="font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--accent2);">1500 CAL</div>
-    </div>
-  </div>
   <div class="fast-day-banner" id="fastBanner">
     <div class="fast-banner-title">⚡ WATER FAST DAY</div>
     <div class="fast-banner-sub">Zero food today. Water + electrolytes only.<br>500ml on wake · salt water mid-morning · black coffee/green tea allowed · electrolyte tablet pre-training</div>
@@ -732,29 +808,25 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
     <div class="light-banner-title">🍽 LIGHT EATING DAY</div>
     <div class="light-banner-sub">Low-cal, easy digestion. Gut rest + recovery.<br>Protein-focused · small portions · no heavy carbs · no junk · hydrate well</div>
   </div>
-  <div class="weight-input-wrap" style="margin-bottom:10px">
-    <input class="weight-input" type="number" id="todayWeightInput" placeholder="Weight (kg)" step="0.1" min="40" max="250" style="font-size:0.8rem;padding:9px 12px">
-    <button class="log-btn" onclick="logWeightFromToday()" style="font-size:0.8rem;padding:9px 14px">LOG</button>
+  <div class="qts" id="quickTiles"></div>
+  <div class="progress-wrap">
+    <div class="progress-top"><span id="todayDayName">—</span><span class="pct" id="todayPct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="todayFill" style="width:0%"></div></div>
   </div>
+
+  <!-- Checklist or timeline: rendered by renderTodayChecklist() from the active plan -->
+  <div id="todayChecklistContainer"></div>
+
+  <details class="more">
+    <summary>More for today</summary>
   <!-- Phase 5 (v7.3.0): TODAY sickness toggle. Hydrated by syncTodaySickToggle(). -->
   <label class="sick-toggle-row" style="margin-bottom:10px">
     <input type="checkbox" id="tSick" onchange="toggleSickDay(todayStr(), this.checked)">
     <span>🤒 Mark today as sick / disrupted</span>
   </label>
-  <button class="food-log-btn" id="foodLogBtn" onclick="openFoodModal()">
-    <span class="food-btn-label">FOOD LOG</span>
-    <span id="todayCalStripVal" style="font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--muted)">TAP TO LOG</span>
-  </button>
-  <div class="progress-wrap">
-    <div class="progress-top"><span>TODAY'S MINIMUM</span><span class="pct" id="todayPct">0%</span></div>
-    <div class="progress-bar"><div class="progress-fill" id="todayFill" style="width:0%"></div></div>
-  </div>
-  <div class="day-label"><span id="todayDayName">—</span> CHECKLIST</div>
-
-  <!-- Dynamic checklist — rendered by renderTodayChecklist() from active plan -->
-  <div id="todayChecklistContainer"></div>
-
-  <button class="reset-btn" onclick="resetToday()">↺ RESET TODAY'S CHECKLIST</button>
+    <button class="reset-btn" onclick="openDayModal(todayStr(), strToDate(todayStr()))">OPEN THE FULL DAY</button>
+    <button class="reset-btn" onclick="resetToday()">↺ RESET TODAY'S TICKS</button>
+  </details>
 </div>
 
 <!-- ══ MONTHS ══ -->
@@ -801,7 +873,58 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 
 <!-- ══ TRACK ══ -->
 <div class="section" id="tab-track">
-  <div style="height:10px"></div>
+  <div id="checkIn"></div>
+  <div class="goal-strip">
+    <div class="goal-block"><div class="goal-val current" id="gs-current">—</div><div class="goal-lbl">Current</div></div>
+    <div class="goal-divider"></div>
+    <div class="goal-block"><div class="goal-val target" id="gs-target">—</div><div class="goal-lbl">Target</div></div>
+    <div class="goal-divider"></div>
+    <div class="goal-block"><div class="goal-val remain" id="gs-remain">—</div><div class="goal-lbl">To go</div></div>
+    <div class="goal-divider"></div>
+    <div class="goal-bar-wrap">
+      <div class="goal-bar-track"><div class="goal-bar-fill" id="goalBarFill" style="width:0%"></div></div>
+      <div class="goal-pct" id="goalPct">0% done</div>
+    </div>
+  </div>
+  <div class="duration-strip" id="durationStrip">
+    <div class="duration-top"><span id="durationLabel">PLAN PROGRESS</span><span class="dpct" id="durationPct">0%</span></div>
+    <div class="duration-bar-track"><div class="duration-bar-fill" id="durationFill" style="width:0%"></div></div>
+  </div>
+  <!-- PROJECTION STRIP -->
+  <div class="projection-strip" id="projectionStrip">
+    <div class="projection-row">
+      <span class="projection-label">PROJECTED SUNDAY WEIGHT</span>
+      <div class="projection-vals">
+        <span class="proj-main" id="projSundayKg">—</span>
+        <span class="proj-sub" id="projDelta"></span>
+      </div>
+    </div>
+    <div class="proj-divider"></div>
+    <div class="projection-row">
+      <span class="proj-range" id="projRange">LOW — <span id="projLow">—</span> · HIGH — <span id="projHigh">—</span></span>
+    </div>
+    <div class="proj-basis" id="projBasis">Log weight daily for projection to calculate.</div>
+  </div>
+  <div id="weightChart"></div>
+  <div class="weight-input-wrap">
+    <input class="weight-input" type="number" id="weightInput" placeholder="Today's weight (kg)" step="0.1" min="40" max="250">
+    <button class="log-btn" onclick="logWeight()">LOG</button>
+  </div>
+  <details class="more"><summary>Weight history</summary>
+  <div class="weight-history">
+    <div class="weight-history-header"><span>DATE</span><span>KG</span><span>CHANGE</span></div>
+    <div id="weightEntries"><div class="empty-state">No entries yet.<br>Log your first weight above.</div></div>
+  </div>
+    <button class="reset-btn" onclick="clearWeightLog()">↺ CLEAR ALL WEIGHTS</button>
+  </details>
+  <details class="more"><summary>Food, last 7 days</summary>
+    <div id="trackFoodLog"><div class="empty-state">No food logged yet.</div></div>
+  </details>
+  <details class="more"><summary>Day notes</summary>
+    <div id="recentNotes"><div class="empty-state">No notes logged yet.</div></div>
+    <button class="reset-btn" onclick="openNotesMgr()">MANAGE NOTES</button>
+  </details>
+  <details class="more"><summary>Radar and energy maths</summary>
   <!-- RADAR CHART -->
   <div class="radar-wrap" id="radarWrap">
     <div class="radar-header">
@@ -816,28 +939,12 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   </div>
   <!-- Phase D: reality-check block — populated by renderRealityCheck() -->
   <div id="realityCheckBox"></div>
-  <div class="section-title">WEIGHT <span>LOG</span></div>
-  <p class="section-note">Weigh first thing morning, after toilet, before food. Same conditions every time.</p>
-  <div class="weight-input-wrap">
-    <input class="weight-input" type="number" id="weightInput" placeholder="Weight (kg)" step="0.1" min="60" max="250">
-    <button class="log-btn" onclick="logWeight()">LOG</button>
-  </div>
-  <div class="weight-history">
-    <div class="weight-history-header"><span>DATE</span><span>KG</span><span>CHANGE</span></div>
-    <div id="weightEntries"><div class="empty-state">No entries yet.<br>Log your first weight above.</div></div>
-  </div>
-  <div style="height:18px"></div>
-  <div class="section-title">FOOD <span>LOG</span></div>
-  <p class="section-note">Recent food entries from the last 7 days. Tap FOOD LOG on the TODAY tab to add entries.</p>
-  <div id="trackFoodLog"><div class="empty-state">No food logged yet.</div></div>
-  <div style="height:18px"></div>
-  <div class="section-title">DAY <span>NOTES</span></div>
-  <p class="section-note">Notes logged from today's checklist or calendar day modal. Tap a day on MONTHS to add notes.</p>
-  <div id="recentNotes"><div class="empty-state">No notes logged yet.</div></div>
-  <div class="action-row" style="margin-top:14px">
-    <button class="reset-btn" onclick="openNotesMgr()" style="border-color:var(--accent);color:var(--accent)">⚙ MANAGE NOTES</button>
-    <button class="reset-btn" onclick="clearWeightLog()">↺ CLEAR WEIGHTS</button>
-  </div>
+  </details>
+</div>
+
+<!-- ══ PLAN ROADMAP (v9.0.0) ══ -->
+<div class="section" id="tab-plan">
+  <div id="roadmap"></div>
 </div>
 
 <!-- ══ RULES ══ -->
@@ -853,6 +960,23 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
 <div onclick="showVersionInfo()"
      style="padding:18px 18px 32px; text-align:center; cursor:pointer; font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:2.5px; color:var(--muted); border-top:1px solid var(--border); margin:14px 18px 0; text-transform:uppercase;">
   PROTOCOL HEALTH · v<span data-app-version-chip>—</span> · tap for details
+</div>
+
+<nav class="nav" aria-label="Main">
+  <button class="nav-b on" data-g="today" onclick="goGroup('today')"><i>◉</i>TODAY</button>
+  <button class="nav-b" data-g="train" onclick="goGroup('train')"><i>▲</i>TRAIN</button>
+  <button class="nav-b" data-g="progress" onclick="goGroup('progress')"><i>↗</i>PROGRESS</button>
+  <button class="nav-b" data-g="plan" onclick="goGroup('plan')"><i>☰</i>PLAN</button>
+</nav>
+
+<!-- ══ QUICK NUMBER SHEET (v9.0.0) ══ -->
+<div class="qs" id="quickSheet" onclick="if(event.target===this)quickClose()">
+  <div class="qs-b" role="dialog" aria-labelledby="qsTitle">
+    <h3 id="qsTitle"></h3>
+    <div class="qs-r"><button onclick="quickStep(-1)" aria-label="Less">−</button><input id="qsInput" type="number" inputmode="decimal" onkeydown="if(event.key==='Enter')quickSave()"><button onclick="quickStep(1)" aria-label="More">+</button></div>
+    <div class="qs-u" id="qsUnit"></div>
+    <div class="qs-a"><button class="tl-alt" onclick="quickClose()">Cancel</button><button class="tl-go" onclick="quickSave()">SAVE</button></div>
+  </div>
 </div>
 
 <!-- ══ DAY MODAL ══ -->
@@ -909,33 +1033,53 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
     </div>
     <div class="settings-body">
 
-      <!-- WORKOUT ENGINE (BETA) — v8.8.0 · opt-in, default OFF · placed first so it isn't buried -->
+      <details class="sg" open><summary>Plan<span>which plan is running</span></summary>
+      <!-- PLAN SELECTION -->
       <div class="settings-section">
-        <div class="settings-section-title">Workout Engine <span style="color:var(--accent2)">· BETA</span></div>
-        <p style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Experimental. Auto-builds your training week from the 199-exercise database at your current levels, with a focus/goal picker and optional safety brakes. <b>Default OFF</b> — your normal workouts are unchanged until you switch this on, and you can switch it off anytime. Your data is never affected.</p>
-        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:10px">
-          <span style="font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:1px;color:var(--text)">USE WORKOUT ENGINE</span>
-          <input type="checkbox" id="engineEnabledToggle" onchange="toggleEngineEnabled(this.checked)">
-        </label>
-        <div id="engineOptions" style="display:none">
-          <div style="font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:1px;color:var(--muted);margin:4px 0 6px">FOCUS / GOAL</div>
-          <div id="engineGoalBtns" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
-          <p style="font-size:0.58rem;color:var(--muted);margin:0 0 12px;line-height:1.6;font-family:'DM Mono',monospace">Options shown depend on your plan. <b>All-Round Strength</b> develops the whole body evenly through functional, compound, calisthenics-progression work — the recommended default for overall development.</p>
-          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer">
-            <span style="font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:1px;color:var(--text)">SAFETY BRAKES (this plan)</span>
-            <input type="checkbox" id="engineBrakesToggle" onchange="toggleEngineBrakes(this.checked)">
-          </label>
-          <p style="font-size:0.6rem;color:var(--muted);margin:8px 0 0;line-height:1.6;font-family:'DM Mono',monospace">Brakes apply age/weight volume reductions, deload nudges and fast-day intensity caps. Default ON for most plans, OFF for AGRO. <b>Active-injury blocks always apply</b> regardless of this toggle.</p>
+        <div class="settings-section-title">Training Plan</div>
+        <select class="plan-select" id="planSelect" onchange="onPlanSelectChange()">
+          <option value="default">LITE PROTOCOL</option>
+          <option value="cut">DEFAULT CUT</option>
+          <option value="bulk">DEFAULT BULK</option>
+          <option value="maintenance">DEFAULT MAINTENANCE</option>
+          <option value="agro">AGRO CUT CALISTHENICS PLAN</option>
+          <option value="cycle">CYCLE (SEASONS RECOMP)</option>
+          <option value="forge">FORGE (24 DEC TO 31 MAR)</option>
+        </select>
+        <div class="custom-select" id="planSelectCustom">
+          <div class="custom-select-trigger" id="planSelectTrigger" onclick="toggleCustomSelect('planSelectCustom')">LITE PROTOCOL</div>
+          <div class="custom-select-dropdown">
+            <div class="custom-select-option selected" data-value="default" onclick="selectCustomOption('planSelectCustom','planSelect',this)">LITE PROTOCOL</div>
+            <div class="custom-select-option" data-value="cut" onclick="selectCustomOption('planSelectCustom','planSelect',this)">DEFAULT CUT</div>
+            <div class="custom-select-option" data-value="bulk" onclick="selectCustomOption('planSelectCustom','planSelect',this)">DEFAULT BULK</div>
+            <div class="custom-select-option" data-value="maintenance" onclick="selectCustomOption('planSelectCustom','planSelect',this)">DEFAULT MAINTENANCE</div>
+            <div class="custom-select-option" data-value="agro" onclick="selectCustomOption('planSelectCustom','planSelect',this)">AGRO CUT CALISTHENICS PLAN</div>
+            <div class="custom-select-option" data-value="cycle" onclick="selectCustomOption('planSelectCustom','planSelect',this)">CYCLE (SEASONS RECOMP)</div>
+            <div class="custom-select-option" data-value="forge" onclick="selectCustomOption('planSelectCustom','planSelect',this)">FORGE (24 DEC TO 31 MAR)</div>
+          </div>
         </div>
+        <div class="plan-description" id="planDescription">
+          Gentle protocol for all ages. Chair exercises, tai chi, yoga, Pilates. Sustainable nutrition with optional supplement tracking. Water fast day support.
+        </div>
+        <button class="confirm-plan-btn" onclick="confirmPlan()">CONFIRM PLAN</button>
       </div>
-
+      </details>
+      <details class="sg"><summary>You<span>name, times, supplements</span></summary>
       <!-- YOUR NAME -->
       <div class="settings-section">
         <div class="settings-section-title">Your Name</div>
         <input class="field-input" type="text" id="settingName" placeholder="Enter your name" style="width:100%;box-sizing:border-box;margin-bottom:4px">
         <p style="font-size:0.62rem;color:var(--muted);margin:0;line-height:1.5">Used in exported reports. Saved until you change it.</p>
       </div>
-
+      <!-- SUPPLEMENTS -->
+      <div class="settings-section">
+        <div class="settings-section-title">Supplements</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="settingSupplements" style="width:16px;height:16px;accent-color:var(--accent)">
+          <span style="font-size:0.75rem;color:var(--muted)">Enable supplement tracking in daily checklist</span>
+        </label>
+        <p style="font-size:0.62rem;color:var(--muted);margin:6px 0 0;line-height:1.5">When disabled, supplement items won't appear in your checklist and won't affect day completion scores.</p>
+      </div>
       <!-- DAILY TIMING -->
       <div class="settings-section">
         <div class="settings-section-title">Daily Timing</div>
@@ -960,39 +1104,43 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
         </div>
         <div id="timingDefaults" style="font-size:0.55rem;color:var(--muted);margin-top:6px;font-family:'DM Mono',monospace;line-height:1.6"></div>
       </div>
-
-      <!-- PLAN SELECTION -->
+      </details>
+      <details class="sg"><summary>Data and backup<span>save, restore</span></summary>
+      <!-- DATA MANAGEMENT -->
       <div class="settings-section">
-        <div class="settings-section-title">Training Plan</div>
-        <select class="plan-select" id="planSelect" onchange="onPlanSelectChange()">
-          <option value="default">LITE PROTOCOL</option>
-          <option value="cut">DEFAULT CUT</option>
-          <option value="bulk">DEFAULT BULK</option>
-          <option value="maintenance">DEFAULT MAINTENANCE</option>
-          <option value="agro">AGRO CUT CALISTHENICS PLAN</option>
-          <option value="cycle">CYCLE (SEASONS RECOMP)</option>
-        </select>
-        <div class="custom-select" id="planSelectCustom">
-          <div class="custom-select-trigger" id="planSelectTrigger" onclick="toggleCustomSelect('planSelectCustom')">LITE PROTOCOL</div>
-          <div class="custom-select-dropdown">
-            <div class="custom-select-option selected" data-value="default" onclick="selectCustomOption('planSelectCustom','planSelect',this)">LITE PROTOCOL</div>
-            <div class="custom-select-option" data-value="cut" onclick="selectCustomOption('planSelectCustom','planSelect',this)">DEFAULT CUT</div>
-            <div class="custom-select-option" data-value="bulk" onclick="selectCustomOption('planSelectCustom','planSelect',this)">DEFAULT BULK</div>
-            <div class="custom-select-option" data-value="maintenance" onclick="selectCustomOption('planSelectCustom','planSelect',this)">DEFAULT MAINTENANCE</div>
-            <div class="custom-select-option" data-value="agro" onclick="selectCustomOption('planSelectCustom','planSelect',this)">AGRO CUT CALISTHENICS PLAN</div>
-            <div class="custom-select-option" data-value="cycle" onclick="selectCustomOption('planSelectCustom','planSelect',this)">CYCLE (SEASONS RECOMP)</div>
-          </div>
+        <div class="settings-section-title">Data Management</div>
+        <p style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Backup saves everything — weights, logs, fast days, schedule, settings. Restore from a backup file if Chrome data gets wiped.</p>
+        <div class="action-row">
+          <button class="reset-btn" onclick="backupData()" style="border-color:#50c878;color:#50c878">⬇ BACKUP TO FILE</button>
+          <button class="reset-btn" onclick="document.getElementById('restoreFileInput').click()" style="border-color:#70c8ff;color:#70c8ff">⬆ RESTORE FROM FILE</button>
         </div>
-        <div class="plan-description" id="planDescription">
-          Gentle protocol for all ages. Chair exercises, tai chi, yoga, Pilates. Sustainable nutrition with optional supplement tracking. Water fast day support.
+        <input type="file" id="restoreFileInput" accept=".json" style="display:none" onchange="restoreData(event)">
+        <div id="backupStatus" style="display:none;margin-top:10px;padding:10px 13px;border-radius:8px;font-family:'DM Mono',monospace;font-size:0.7rem;line-height:1.6"></div>
+        <!-- Phase 11 (v7.7.0): last 5 backup events for cadence visibility -->
+        <div id="backupHistoryList" class="backup-history-list" style="display:none"></div>
+        <div id="storageHealth" style="margin-top:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted);line-height:1.8"></div>
+        <div style="margin-top:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace">
+          <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px">SCHEMA</div>
+          <div id="schemaVersionDisplay" style="font-size:0.85rem;color:var(--text)">Schema v—</div>
+          <p style="font-size:0.62rem;color:var(--muted);margin:6px 0 0;line-height:1.5;font-family:'DM Sans',sans-serif">Tracks the data-shape version of your stored data. Used internally to safely upgrade your data when the app changes how things are saved. Safe to ignore — you'll never need to touch this.</p>
+          <button class="reset-btn" onclick="exportMigrationLog()" style="margin-top:10px;width:100%;border-color:#999;color:#999">EXPORT MIGRATION LOG</button>
         </div>
-        <button class="confirm-plan-btn" onclick="confirmPlan()">CONFIRM PLAN</button>
       </div>
-
+      </details>
+      <details class="sg"><summary>Watch<span>experimental</span></summary>
+      <div class="settings-section">
+        <div class="settings-section-title">Zepp file import</div>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 10px;line-height:1.55">A web app cannot read your watch directly. This is the workaround: in the Zepp app open Profile, then Settings, then the account or privacy page, export your data, unzip it, and pick the ACTIVITY and SLEEP files here. It only fills in days where you typed nothing.</p>
+        <button class="reset-btn" onclick="document.getElementById('watchFileInput').click()" style="border-color:var(--accent);color:var(--accent);width:100%">PICK ZEPP FILES</button>
+        <input type="file" id="watchFileInput" accept=".csv,text/csv" multiple style="display:none" onchange="importWatchFiles(event)">
+      </div>
+      </details>
+      <details class="sg"><summary>Advanced<span>calculator, engine, updates</span></summary>
       <!-- DURATION / GOALS -->
       <div class="settings-section">
         <div class="settings-section-title">Goal Calculator</div>
-        <p style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Enter your numbers. App calculates required calories and how long it takes.</p>
+        <p class="nd" style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Enter your numbers. App calculates required calories and how long it takes.</p>
+        <p class="od" style="font-size:0.78rem;color:var(--muted);margin:0 0 10px">FORGE sets its own calories, dates and schedule. Only your target weight, age and height are used here.</p>
         <div class="duration-inputs">
           <div>
             <label class="field-label">Current weight (kg)</label>
@@ -1006,7 +1154,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
             <input class="field-input" type="number" id="settingTargetKg" placeholder="kg" step="0.1" min="40" max="250" oninput="calcDuration()">
           </div>
         </div>
-        <div class="duration-inputs">
+        <div class="duration-inputs nd">
           <div>
             <label class="field-label">Days to hit target</label>
             <input class="field-input" type="number" id="settingDays" placeholder="e.g. 60" step="1" min="1" max="730" oninput="calcDuration()">
@@ -1065,7 +1213,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
             <button class="activity-infer-apply-btn" type="button" onclick="applyInferredActivityLevel()" id="activityInferApplyBtn">↻ APPLY</button>
           </div>
         </div>
-        <div class="duration-inputs">
+        <div class="duration-inputs nd">
           <div>
             <label class="field-label">Daily calories (override)</label>
             <input class="field-input" type="number" id="settingCalories" placeholder="auto" step="50" min="0" max="5000" oninput="calcDuration();renderCaloriesHint()">
@@ -1096,11 +1244,11 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
             </div>
           </div>
         </div>
-        <div class="duration-single">
+        <div class="duration-single nd">
           <label class="field-label">Plan start date</label>
           <input class="field-input" type="date" id="settingStartDate" oninput="calcDuration()">
         </div>
-        <div class="duration-single">
+        <div class="duration-single nd">
           <label class="field-label">Risk tolerance</label>
           <select class="plan-select" id="settingRisk" onchange="calcDuration()">
             <option value="standard" selected>Standard — safe limits enforced</option>
@@ -1116,7 +1264,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
             </div>
           </div>
         </div>
-        <div class="calc-result" id="calcResult">
+        <div class="calc-result nd" id="calcResult">
           <div class="calc-result-title" id="calcResultTitle">PROJECTED PLAN</div>
           <div class="calc-result-grid">
             <div class="calc-result-item"><div class="calc-result-val" id="calcWeeks">—</div><div class="calc-result-lbl">Weeks</div></div>
@@ -1155,43 +1303,30 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
             <button class="reset-btn" id="applyNutritionBtn" onclick="applyAndViewNutrition()" style="display:none;border-color:var(--accent);color:var(--accent);flex:1">&rarr; APPLY &amp; VIEW NUTRITION</button>
           </div>
         </div>
-        <button class="schedule-btn" id="scheduleBtn" onclick="promptSchedule('exact')">ADD TO SCHEDULE</button>
-        <button class="schedule-btn" id="scheduleBtnReal" onclick="promptSchedule('realistic')" style="display:none;background:transparent;border:1px solid var(--accent2);color:var(--accent2)">ADD REALISTIC TO SCHEDULE</button>
+        <button class="schedule-btn nd" id="scheduleBtn" onclick="promptSchedule('exact')">ADD TO SCHEDULE</button>
+        <button class="schedule-btn nd" id="scheduleBtnReal" onclick="promptSchedule('realistic')" style="display:none;background:transparent;border:1px solid var(--accent2);color:var(--accent2)">ADD REALISTIC TO SCHEDULE</button>
         <!-- Phase 2 (v7.2.1): quick-access ADJUST link — visible only when a schedule is active -->
-        <button class="reset-btn" id="settingsAdjustLink" onclick="adjustCurrentScheduleFromSettings()" style="display:none;margin-top:8px;border-color:#ff8855;color:#ff8855">↗ ADJUST CURRENT SCHEDULE</button>
+        <button class="reset-btn nd" id="settingsAdjustLink" onclick="adjustCurrentScheduleFromSettings()" style="display:none;margin-top:8px;border-color:#ff8855;color:#ff8855">↗ ADJUST CURRENT SCHEDULE</button>
       </div>
-
-      <!-- SUPPLEMENTS -->
+      <!-- WORKOUT ENGINE (BETA) — v8.8.0 · opt-in, default OFF · placed first so it isn't buried -->
       <div class="settings-section">
-        <div class="settings-section-title">Supplements</div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-          <input type="checkbox" id="settingSupplements" style="width:16px;height:16px;accent-color:var(--accent)">
-          <span style="font-size:0.75rem;color:var(--muted)">Enable supplement tracking in daily checklist</span>
+        <div class="settings-section-title">Workout Engine <span style="color:var(--accent2)">· BETA</span></div>
+        <p style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Experimental. Auto-builds your training week from the 199-exercise database at your current levels, with a focus/goal picker and optional safety brakes. <b>Default OFF</b> — your normal workouts are unchanged until you switch this on, and you can switch it off anytime. Your data is never affected.</p>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:10px">
+          <span style="font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:1px;color:var(--text)">USE WORKOUT ENGINE</span>
+          <input type="checkbox" id="engineEnabledToggle" onchange="toggleEngineEnabled(this.checked)">
         </label>
-        <p style="font-size:0.62rem;color:var(--muted);margin:6px 0 0;line-height:1.5">When disabled, supplement items won't appear in your checklist and won't affect day completion scores.</p>
-      </div>
-
-      <!-- DATA MANAGEMENT -->
-      <div class="settings-section">
-        <div class="settings-section-title">Data Management</div>
-        <p style="font-size:0.75rem;color:var(--muted);margin:0 0 10px">Backup saves everything — weights, logs, fast days, schedule, settings. Restore from a backup file if Chrome data gets wiped.</p>
-        <div class="action-row">
-          <button class="reset-btn" onclick="backupData()" style="border-color:#50c878;color:#50c878">⬇ BACKUP TO FILE</button>
-          <button class="reset-btn" onclick="document.getElementById('restoreFileInput').click()" style="border-color:#70c8ff;color:#70c8ff">⬆ RESTORE FROM FILE</button>
-        </div>
-        <input type="file" id="restoreFileInput" accept=".json" style="display:none" onchange="restoreData(event)">
-        <div id="backupStatus" style="display:none;margin-top:10px;padding:10px 13px;border-radius:8px;font-family:'DM Mono',monospace;font-size:0.7rem;line-height:1.6"></div>
-        <!-- Phase 11 (v7.7.0): last 5 backup events for cadence visibility -->
-        <div id="backupHistoryList" class="backup-history-list" style="display:none"></div>
-        <div id="storageHealth" style="margin-top:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted);line-height:1.8"></div>
-        <div style="margin-top:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace">
-          <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px">SCHEMA</div>
-          <div id="schemaVersionDisplay" style="font-size:0.85rem;color:var(--text)">Schema v—</div>
-          <p style="font-size:0.62rem;color:var(--muted);margin:6px 0 0;line-height:1.5;font-family:'DM Sans',sans-serif">Tracks the data-shape version of your stored data. Used internally to safely upgrade your data when the app changes how things are saved. Safe to ignore — you'll never need to touch this.</p>
-          <button class="reset-btn" onclick="exportMigrationLog()" style="margin-top:10px;width:100%;border-color:#999;color:#999">EXPORT MIGRATION LOG</button>
+        <div id="engineOptions" style="display:none">
+          <div style="font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:1px;color:var(--muted);margin:4px 0 6px">FOCUS / GOAL</div>
+          <div id="engineGoalBtns" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
+          <p style="font-size:0.58rem;color:var(--muted);margin:0 0 12px;line-height:1.6;font-family:'DM Mono',monospace">Options shown depend on your plan. <b>All-Round Strength</b> develops the whole body evenly through functional, compound, calisthenics-progression work — the recommended default for overall development.</p>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer">
+            <span style="font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:1px;color:var(--text)">SAFETY BRAKES (this plan)</span>
+            <input type="checkbox" id="engineBrakesToggle" onchange="toggleEngineBrakes(this.checked)">
+          </label>
+          <p style="font-size:0.6rem;color:var(--muted);margin:8px 0 0;line-height:1.6;font-family:'DM Mono',monospace">Brakes apply age/weight volume reductions, deload nudges and fast-day intensity caps. Default ON for most plans, OFF for AGRO. <b>Active-injury blocks always apply</b> regardless of this toggle.</p>
         </div>
       </div>
-
       <!-- APP UPDATES (v8.3.4) -->
       <div class="settings-section">
         <div class="settings-section-title">App Updates</div>
@@ -1200,7 +1335,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
         <button class="reset-btn" onclick="checkForUpdates()" style="border-color:var(--accent);color:var(--accent);width:100%">CHECK FOR UPDATES</button>
         <p style="font-size:0.62rem;color:var(--muted);margin:10px 0 0;line-height:1.6;font-family:'DM Mono',monospace">If a new version is found, a RELOAD banner appears at the bottom of the screen. To force a refresh on phone: fully close the PWA (swipe it away from your app switcher / recents tray) and reopen — that picks up new versions cleanly without losing data.</p>
       </div>
-
+      </details>
     </div>
   </div>
 </div>
@@ -1516,7 +1651,8 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
      a flag + custom event. The main script's runInit() awaits this signal
      before touching storage. -->
 <script type="module">
-  import { runMigrations, getSchemaVersion, getMigrationLog } from './migrations/runner.js';
+  import { runMigrations, getSchemaVersion, getMigrationLog, migrateDataMap } from './migrations/runner.js?v=9';
+  window.migrateDataMap = migrateDataMap;
   window.runMigrations = runMigrations;
   window.getSchemaVersion = getSchemaVersion;
   window.getMigrationLog = getMigrationLog;
@@ -1530,7 +1666,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
      main inline script, then signals readiness. runInit() awaits this gate
      after the migrations gate. -->
 <script type="module">
-  import { PLANS, EXERCISE_PROGRESSIONS } from './plans/index.js';
+  import { PLANS, EXERCISE_PROGRESSIONS } from './plans/index.js?v=9';
   window.PLANS = PLANS;
   window.EXERCISE_PROGRESSIONS = EXERCISE_PROGRESSIONS;
   window._PH_PLANS_READY = true;
@@ -1543,14 +1679,20 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
      onclick handlers can invoke them by bare name. runInit() awaits this gate
      after plans-ready. -->
 <script type="module">
-  import * as Calendar from './modules/calendar.js';
-  import * as Radar from './modules/radar.js';
-  import * as Export from './modules/export.js';
-  import * as ScheduleHTML from './modules/schedule-html.js';
-  import * as Calibration from './modules/calibration.js';
+  import * as Calendar from './modules/calendar.js?v=9';
+  import * as Radar from './modules/radar.js?v=9';
+  import * as Export from './modules/export.js?v=9';
+  import * as ScheduleHTML from './modules/schedule-html.js?v=9';
+  import * as Calibration from './modules/calibration.js?v=9';
+  import * as DayCore from './modules/day-core.js?v=9';
+  import * as Watch from './modules/watch-import.js?v=9';
+  Object.assign(window, DayCore, { importWatchFiles: Watch.importWatchFiles, WatchImport: Watch });
 
   // Calendar group
   window.changeMonth = Calendar.changeMonth;
+  window.calendarToToday = Calendar.calendarToToday;
+  window.stashModalFields = Calendar.stashModalFields;
+  window.modalToggle = Calendar.modalToggle;
   window.renderCalendar = Calendar.renderCalendar;
   window.openDayModal = Calendar.openDayModal;
   window.toggleModalCheck = Calendar.toggleModalCheck;
@@ -1605,10 +1747,14 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
      Plans' workoutContent/rulesContent template literals call these by bare
      name — globalThis fallback resolves to window.* after this shim runs. -->
 <script type="module">
-  import * as WorkoutCard from './components/workout-card.js';
-  import * as RuleCard from './components/rule-card.js';
-  import * as Checklist from './components/checklist.js';
-  import * as FastWindow from './components/fast-window.js';
+  import * as WorkoutCard from './components/workout-card.js?v=9';
+  import * as RuleCard from './components/rule-card.js?v=9';
+  import * as Checklist from './components/checklist.js?v=9';
+  import * as FastWindow from './components/fast-window.js?v=9';
+  import * as Timeline from './components/timeline.js?v=9';
+  import * as Trainer from './components/trainer.js?v=9';
+  import * as Shell from './components/shell.js?v=9';
+  Object.assign(window, Timeline, Trainer, Shell, { finishFastWithFood: FastWindow.finishFastWithFood, unbreakFast: FastWindow.unbreakFast, endActiveFastQuietly: FastWindow.endActiveFastQuietly });
 
   // Workout card helpers (called from plans/*.js workoutContent templates + TODAY tab)
   window.exRow = WorkoutCard.exRow;
@@ -1783,42 +1929,35 @@ function idbSyncAll() {
 
 // Attempt auto-restore from IndexedDB if localStorage appears empty
 // Returns true if restore happened, false otherwise
-async function idbAutoRestore() {
+// v9.0.0: heals key by key. Before, one surviving key meant the mirror was ignored,
+// and an unreadable key was overwritten by an empty one at the next boot, in the
+// mirror too. `live()` turns false once the boot has stopped waiting, so a slow
+// mirror can never land on top of something the user has just typed.
+async function idbAutoRestore(live) {
   try {
-    // Check if localStorage has any real data (not just seenVer/swDismissedVer)
-    const hasData = Object.values(SK).some(key => {
-      if(key === SK.seenVer || key === SK.swDismissedVer) return false;
-      return localStorage.getItem(key) !== null;
+    const skip = [SK.seenVer, SK.swDismissedVer], need = [];
+    Object.values(SK).forEach(key => {
+      if(skip.includes(key)) return;
+      const raw = localStorage.getItem(key);
+      if(raw === null) { need.push(key); return; }
+      try { JSON.parse(raw); } catch { need.push(key); }
     });
-    if(hasData) return false; // localStorage is fine, no restore needed
-
+    if(!need.length) return false;
     const idbData = await idbGetAll();
-    const dataKeys = Object.keys(idbData).filter(k => !k.startsWith('_'));
-    if(dataKeys.length === 0) return false; // IDB also empty, nothing to restore
-
-    // Restore from IndexedDB → localStorage, tracking any write failures
-    const failed = [];
-    dataKeys.forEach(key => {
+    if(live && !live()) return false;
+    let n = 0; const failed = [];
+    need.forEach(key => {
+      const raw = localStorage.getItem(key), has = Object.prototype.hasOwnProperty.call(idbData, key) && idbData[key] != null;
       try {
-        localStorage.setItem(key, JSON.stringify(idbData[key]));
-      } catch (e) {
-        failed.push(key);
-        console.error(`[idb] Auto-restore failed for ${key}:`, e);
-      }
+        if(raw !== null) localStorage.setItem('phbad_' + key, raw); // keep the unreadable original
+        if(has) { localStorage.setItem(key, JSON.stringify(idbData[key])); if(key !== SK.schemaVersion) n++; }
+        else if(raw !== null) localStorage.removeItem(key);
+      } catch (e) { failed.push(key); }
     });
-    console.log('Auto-restored ' + (dataKeys.length - failed.length) + '/' + dataKeys.length + ' keys from IndexedDB mirror');
-    // Surface partial failures to the user once the UI is ready.
-    if (failed.length > 0) {
-      setTimeout(() => {
-        if (typeof showAlert === 'function') {
-          showAlert('Auto-restore partially failed: ' + failed.length + ' key(s) could not be written. Back up immediately and free storage.');
-        }
-      }, 1000);
-    }
-    return true;
-  } catch {
-    return false;
-  }
+    if(failed.length) setTimeout(() => showAlert('Some data could not be recovered: ' + failed.length + ' part(s). Back up now and free some storage.'), 1000);
+    else if(n) console.log('[idb] recovered ' + n + ' key(s) from the mirror');
+    return n > 0;
+  } catch { return false; }
 }
 
 // NEVER hardcode these strings elsewhere — always use SK.keyName.
@@ -1854,6 +1993,7 @@ const SK = {
   // sensibly when absent, and the backup system auto-includes any key listed in SK.
   exerciseCompletion: 'ph_ec_v1',  // object keyed by dateStr → { exId: { actualReps, formOk, ts } } — completion logger feed
   exerciseLevelLocks: 'ph_ell_v1', // object: { groupId: { level, reason, ts } } — manual level-down locks
+  trainLog: 'ph_tl_v1',            // v9.0.0: { dateStr: { exId: { r:[reps], w:load|null, lv:ladder index } } } — progression is replayed from this
   progressionEvents: 'ph_pe_v1'    // array of { ts, group, from, to, kind } — advancement/regression audit trail
 };
 
@@ -1863,8 +2003,8 @@ const SK = {
 // Minor (+0.1.0): new feature, meaningful UI change, or 4+ bug fixes. Popup shown.
 // Major (+1.0.0): new plan, core system rework, new tab. Popup shown.
 // CACHE_NAME in sw.js still bumps on every deploy independently.
-const APP_VERSION = '8.10.13';
-const APP_VERSION_MSG = 'CYCLE max recomp: Thursday becomes a ~750-cal protein day (Sunday stays the fast), protein target 1.7 g/kg (1.9 preferred) over three meals, 11k steps, a 45-60 min session formula with weekly load increases, a Saturday sprint finisher, and a no-stimulants-near-bed rule.';
+const APP_VERSION = '9.0.0';
+const APP_VERSION_MSG = 'New look: four tabs, tap your day in order. New plan FORGE (24 Dec to 31 Mar) that sets food, training and weights by itself. Your data is safe.';
 // Expose to window so migrations/runner.js (ES module) can read it for auto-backup metadata.
 window.APP_VERSION = APP_VERSION;
 
@@ -1905,7 +2045,8 @@ function getLightDayFraction(plan) {
 // items are N/A that day — rest/walk days used to be impossible to complete.
 const _countableRowsCache = {};
 function getCountableWorkoutRows(dateStr) {
-  const plan = (typeof getActivePlan === 'function') ? getActivePlan() : null;
+  const plan = (typeof planOnDate === 'function') ? planOnDate(dateStr) : null;
+  if (plan && plan.sessionFor) { try { return plan.sessionFor(dateStr, sessionOpts(dateStr)).rows.length; } catch (e) { return null; } }
   if (!plan || typeof plan.workoutContent !== 'function') return null;
   const dow = DAYS_SHORT[strToDate(dateStr).getDay()];
   // v8.10.10: fast-day pattern in the key — CYCLE's Thursday card changes with its mode.
@@ -1937,6 +2078,7 @@ function normalizePlanKey(k) {
 
 // Classify a workout card's session type from its title text
 function classifyWorkoutCard(card) {
+  if (card.dataset.session) return card.dataset.session; // a plan may declare it (v9.0.0)
   const title = (card.querySelector('h3')?.textContent || '').toUpperCase();
   if(title.includes('MORNING') || title.includes('ACTIVATION')) return 'morning';
   if(title.includes('REST') || title.includes('WALK')) return 'rest';
@@ -1950,7 +2092,7 @@ function esc(s) { const d=document.createElement('div'); d.textContent=s; return
 // gs (get storage): safely reads and JSON-parses a localStorage key. Returns null on missing or parse error.
 function gs(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
 // ss (set storage): safely JSON-stringifies and writes to localStorage + mirrors to IndexedDB.
-function ss(k,v) { try { localStorage.setItem(k, JSON.stringify(v)); idbPut(k, v); return true; } catch(e) { if(e.name==='QuotaExceededError'||e.code===22) { if(typeof showAlert==='function') showAlert('Storage is full. Your data may not be saved. Back up now and clear old data.'); } return false; } }
+function ss(k,v) { try { localStorage.setItem(k, JSON.stringify(v)); idbPut(k, v); return true; } catch(e) { if(e.name==='QuotaExceededError'||e.code===22) { if(typeof showAlert==='function') showAlert('Storage is full. Your data may not be saved. Back up now and clear old data.'); } else if(typeof showAlert==='function') showAlert('That could not be saved on this phone. Back up now, then reload the app.'); return false; } }
 // todayStr: returns today as "YYYY-MM-DD" — the universal date format used everywhere in the app.
 function todayStr() { return dateToStr(new Date()); }
 // dateToStr: converts a JS Date object to "YYYY-MM-DD" string, handling timezone correctly.
@@ -1962,12 +2104,14 @@ function strToDate(s) { const [y,m,d]=s.split('-').map(Number); return new Date(
 // getSettings: always returns a full settings object with defaults. Never returns null.
 // Add any new settings fields here with a default value.
 function getSettings() {
-  const defaults = { plan:'default', currentKg:null, targetKg:null, calories:null, tdee:2600, tdeeSource:'formula', tdeeCalibrationRatio:null, risk:'standard', startDate:null, age:null, height:null, sex:'male', activityLevel:'1.55', activityByDayType:null, name:'', wakeTime:null, lastMealTime:null, eveningSessionTime:null, eatingWindowStart:null, supplementsEnabled:true, tdeeManualOverride:false, lastCalibrationAt:null, lastCalibrationFormula:null, lastCalibrationObserved:null, lastCalibrationOutcome:'never-run', linkedOffsetMode:false, targetOffset:null, engineEnabled:false, engineSafetyBrakes:{ lite:true, cut:true, bulk:true, maintenance:true, agro:false }, engineFocus:{ muscles:[], regions:[], goalPreset:null } };
+  const defaults = { plan:'default', currentKg:null, targetKg:null, calories:null, tdee:2600, tdeeSource:'formula', tdeeCalibrationRatio:null, risk:'standard', startDate:null, age:null, height:null, sex:'male', activityLevel:'1.55', activityByDayType:null, name:'', wakeTime:null, lastMealTime:null, eveningSessionTime:null, eatingWindowStart:null, supplementsEnabled:true, tdeeManualOverride:false, lastCalibrationAt:null, lastCalibrationFormula:null, lastCalibrationObserved:null, lastCalibrationOutcome:'never-run', linkedOffsetMode:false, targetOffset:null, engineEnabled:false, engineSafetyBrakes:{ lite:true, cut:true, bulk:true, maintenance:true, agro:false }, engineFocus:{ muscles:[], regions:[], goalPreset:null }, planLog:null, travelMode:false, calAdjust:0, calAdjustFrom:null, ramadanStart:null, eidDate:null, holdFrom:null, forgeStartKg:null };
   const saved = gs(SK.settings);
-  if(!saved) return defaults;
+  if(!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults;
   return Object.assign({}, defaults, saved);
 }
-function saveSettings(s) { ss(SK.settings, s); }
+// v9.0.0: every change of plan or calorie ceiling is dated (settings.planLog), so
+// past days keep being judged by what applied then.
+function saveSettings(s) { if (typeof recordPlanChange === 'function') recordPlanChange(gs(SK.settings), s, todayStr()); ss(SK.settings, s); }
 
 // ─── TIME HELPERS ────────────────────────────────────────────────────────────
 // formatTime: converts "HH:MM" (24h) to display format like "5:30AM" or "6PM"
@@ -2126,12 +2270,10 @@ function isWeightStalling() {
   const s = getSettings();
   const plan = getActivePlan();
   const tdee = s.tdee || 2600;
-  const cal  = s.calories || 1500;
-  const fastDaysPerWeek = plan.fastDaysPerWeek || 0;
-  const eatDaysPerWeek  = 7 - fastDaysPerWeek;
-  const weeklyDeficit   = (eatDaysPerWeek * (tdee - cal))
-                        + (fastDaysPerWeek * tdee);
-  const formulaRate = weeklyDeficit / 7 / 7700;
+  if (plan.dated) return false; // the check-in card judges dated plans
+  let planned = 0;
+  for (let i = 0; i < 14; i++) { const d = new Date(now); d.setDate(d.getDate() - i); planned += tdee - dayCalTarget(dateToStr(d)); }
+  const formulaRate = planned / 14 / 7700;
   if(formulaRate <= 0) return false;
   return observedRate < (formulaRate * 0.5);
 }
@@ -2140,7 +2282,7 @@ function isWeightStalling() {
 // Returns { cal, proteinG, carbsG, fatG, proteinPct, carbsPct, fatPct, warnings, signal, isFastDay, isFeasible }
 function computeMacros(dateStr) {
   const s    = getSettings();
-  const plan = getActivePlan();
+  const plan = planOnDate(dateStr);
   const fastDay = isFastDay(dateStr);
   const lightDay = isLightDay(dateStr);
 
@@ -2150,8 +2292,13 @@ function computeMacros(dateStr) {
       warnings:['Water fast day — no macros to track'], signal:'fast', isFastDay:true, isFeasible:true };
   }
 
-  // Light days use ~60% of TDEE as calorie ceiling
-  const cal = lightDay ? Math.round((s.tdee || 2600) * getLightDayFraction(plan)) : (s.calories || 1500);
+  // v9.0.0: a dated plan states its exact menu for the date — nothing to estimate.
+  if (plan.macrosForDate) {
+    const m = plan.macrosForDate(dateStr), t = m.p * 4 + m.f * 9 + m.c * 4 || 1;
+    return { cal: m.cal, proteinG: m.p, carbsG: m.c, fatG: m.f, proteinPct: Math.round(m.p * 400 / t), carbsPct: Math.round(m.c * 400 / t), fatPct: Math.round(m.f * 900 / t),
+      warnings: [], signal: 'plan', isFastDay: false, isFeasible: true };
+  }
+  const cal = dayCeiling(dateStr);
 
   const dow = strToDate(dateStr).getDay();
   const eveningText = (plan.eveningSub && plan.eveningSub[dow]) || '';
@@ -2263,6 +2410,7 @@ function addFoodEntry(dateStr, name, calories, protein, carbs, fat, notes) {
     notes: (notes || '').trim(),
     ts: Date.now()
   };
+  entry.calories = Math.min(20000, entry.calories);
   const pVal = parseInt(protein);
   const cVal = parseInt(carbs);
   const fVal = parseInt(fat);
@@ -2284,14 +2432,16 @@ function addFoodEntry(dateStr, name, calories, protein, carbs, fat, notes) {
   // would prompt to break TODAY's fast — wrong, because food eaten in the
   // past can't have broken a fast that started later. Past-date and
   // future-date food entries skip the prompt entirely.
-  if (dateStr === todayStr() && typeof getActiveFastWindow === 'function') {
+  // v9.0.0: eating after a finished fast is not "breaking" it, and answering
+  // "no" must not leave a fast running for days underneath logged meals.
+  if (dateStr === todayStr() && entry.calories > 0 && typeof getActiveFastWindow === 'function') {
     const win = getActiveFastWindow(dateStr);
     if (win && !win.broken) {
       showConfirm(
-        'Break this fast?',
-        `"${entry.name}" was logged during an active fast window. Tap BREAK FAST to mark the fast broken (calories will count). Cancel if this was water, salt, electrolytes, black coffee, or green tea — fast continues.`,
-        () => { markFastBroken(dateStr, entry.id, entry.ts); },
-        { yesLabel: 'BREAK FAST', danger: true }
+        'Is your fast over?',
+        `"${entry.name}" has ${entry.calories} calories. Tap FAST IS OVER to stop the timer. It counts as completed if you reached 16 hours. Cancel only if this was a mistake.`,
+        () => { finishFastWithFood(entry.id, entry.ts); },
+        { yesLabel: 'FAST IS OVER' }
       );
     }
   }
@@ -2303,6 +2453,14 @@ function removeFoodEntry(dateStr, entryId) {
   fl[dateStr] = fl[dateStr].filter(e => e.id !== entryId);
   if(!fl[dateStr].length) delete fl[dateStr];
   ss(SK.foodLog, fl);
+  if (typeof unbreakFast === 'function') unbreakFast(entryId);
+  // a meal ticked on the timeline owns its food entry: removing one unticks the other
+  if (String(entryId).startsWith('meal_')) {
+    const c = Object.assign({}, getDayLog(dateStr).checks || {}); c[entryId.split('_').pop()] = false;
+    saveDayLogField(dateStr, { checks: c });
+    if (dateStr === todayStr()) renderTodayChecklist();
+    dispatch('DAY_SAVED');
+  }
   dispatch('FOOD_LOGGED');
 }
 
@@ -2407,8 +2565,7 @@ function renderFoodModalEntries() {
       <button class="food-entry-del" onclick="showConfirm('REMOVE','Remove ${esc(e.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}?',()=>{removeFoodEntry('${today}','${e.id}')},{yesLabel:'REMOVE',danger:true})">×</button>
     </div>`
   ).join('');
-  const s = getSettings();
-  const ceiling = s.calories || 1500;
+  const ceiling = dayCeiling(today);
   const remaining = ceiling - dc.total;
   const cls = dc.total > ceiling ? 'cal-over' : (ceiling - dc.total) <= 100 ? 'cal-near' : 'cal-under';
   totalBar.style.display = 'flex';
@@ -2541,6 +2698,7 @@ function addFoodFromModal(dateStr) {
   const name = document.getElementById('mFoodName')?.value;
   const cal = document.getElementById('mFoodCal')?.value;
   if(!name || !name.trim()) return;
+  stashModalFields(dateStr);
   const protein = parseFloat(document.getElementById('mFoodProtein')?.value) || null;
   const carbs = parseFloat(document.getElementById('mFoodCarbs')?.value) || null;
   const fat = parseFloat(document.getElementById('mFoodFat')?.value) || null;
@@ -2551,6 +2709,7 @@ function addFoodFromModal(dateStr) {
 
 function removeFoodFromModal(dateStr, entryId) {
   showConfirm('REMOVE FOOD', 'Remove this food entry?', () => {
+    stashModalFields(dateStr);
     removeFoodEntry(dateStr, entryId);
     openDayModal(dateStr, strToDate(dateStr));
   }, { yesLabel: 'REMOVE', danger: true });
@@ -2566,8 +2725,7 @@ function updateTodayCalStrip() {
     valEl.textContent = 'TAP TO LOG';
     return;
   }
-  const s = getSettings();
-  const ceiling = s.calories || 1500;
+  const ceiling = dayCeiling(todayStr());
   const cls = dc.total > ceiling ? 'cal-over' : (ceiling - dc.total) <= 100 ? 'cal-near' : 'cal-under';
   valEl.className = cls;
   valEl.textContent = dc.total + ' / ' + ceiling + ' CAL';
@@ -2578,13 +2736,8 @@ function updateTodayCalStrip() {
 // Returns null if no level has ever been set.
 function getCurrentExerciseLevel(groupId) {
   const all = gs(SK.exLevels) || {};
-  // Check today first, then look backward up to 90 days
-  const now = new Date(); now.setHours(0,0,0,0);
-  for(let i = 0; i < 90; i++) {
-    const d = new Date(now); d.setDate(d.getDate() - i);
-    const ds = dateToStr(d);
-    if(all[ds] && all[ds][groupId] !== undefined) return all[ds][groupId];
-  }
+  const t = todayStr(), days = Object.keys(all).filter(d => d <= t).sort();
+  for(let i = days.length - 1; i >= 0; i--) if(all[days[i]] && all[days[i]][groupId] !== undefined) return all[days[i]][groupId];
   return null;
 }
 
@@ -2653,18 +2806,18 @@ document.addEventListener('click', e => {
 //
 // TO ADD A NEW EVENT: add a key here + add a case in the switch below. Nothing else changes.
 const DISPATCH_MAP = {
-  WEIGHT_LOGGED:     ['goalBar','projection','recentNotes','durationBar'],
-  DAY_SAVED:         ['calendarCell','monthStats','recentNotes','projection'],
-  FAST_DAY_TOGGLED:  ['fastUI','checklist','calendarCell','projection'],
-  PLAN_CHANGED:      ['allTabs','checklist','durationBar','projection','calendar','goalBar'],
-  CALORIES_CHANGED:  ['projection','durationBar','nutritionMacros'],
+  WEIGHT_LOGGED:     ['goalBar','projection','recentNotes','durationBar','calendarCell','quick','progress'],
+  DAY_SAVED:         ['calendarCell','monthStats','recentNotes','projection','quick'],
+  FAST_DAY_TOGGLED:  ['fastUI','checklist','calendarCell','projection','quick'],
+  PLAN_CHANGED:      ['allTabs','checklist','durationBar','projection','calendar','goalBar','todayCalStrip','manageSchedBtn','quick','progress'],
+  CALORIES_CHANGED:  ['projection','durationBar','nutritionMacros','todayCalStrip','checklist','quick'],
   SCHEDULE_SET:      ['durationBar','calendarHighlights','manageSchedBtn','goalBar'],
   SCHEDULE_ADJUSTED: ['durationBar','calendarHighlights','projection','manageSchedBtn','goalBar'],
   SCHEDULE_ENDED:    ['durationBar','calendarHighlights','manageSchedBtn'],
   SCHEDULE_REMOVED:  ['durationBar','calendarHighlights','manageSchedBtn'],
-  FOOD_LOGGED:       ['projection','goalBar','recentNotes','foodModal','todayCalStrip','nutritionMacros','radar','trackFoodLog','autoItems'],
+  FOOD_LOGGED:       ['projection','goalBar','recentNotes','foodModal','todayCalStrip','nutritionMacros','radar','trackFoodLog','autoItems','calendarCell','quick'],
   EXERCISE_LEVEL_CHANGED: ['workoutLevelDisplay'],
-  WORKOUT_CHECKED: ['recentNotes','autoItems','calendarCell'],
+  WORKOUT_CHECKED: ['recentNotes','autoItems','calendarCell','progress'],
   // ─── Calibration project (Phase A scaffolding; producers wired in Phases B-D) ──
   // v8.0.0 (C3 fix): TDEE_CHANGED now also refreshes the Settings TDEE input
   // when the panel is open, so a background calibration doesn't get clobbered
@@ -2672,7 +2825,7 @@ const DISPATCH_MAP = {
   // v8.0.0 (L5 fix): WORKOUT_CHECKED now also refreshes the calendar cell so
   // exercise check-offs immediately reflect on the calendar coloring.
   TDEE_CHANGED:        ['projection','durationBar','goalBar','nutritionMacros','radar','settingsTdeeField'],
-  FAST_WINDOW_CHANGED: ['fastUI','checklist','calendarCell','projection','radar'],
+  FAST_WINDOW_CHANGED: ['fastUI','checklist','calendarCell','projection','radar','quick'],
 };
 
 // ─── CUSTOM DIALOGS (native confirm/alert blocked in sandboxed iframes) ──────
@@ -2711,7 +2864,8 @@ function showAlert(msg) {
   document.getElementById('alertMsg').textContent = msg;
   document.getElementById('alertDialog').classList.add('active');
 }
-function closeAlertDialog() { document.getElementById('alertDialog').classList.remove('active'); }
+let _reloadAfterAlert = false;
+function closeAlertDialog() { document.getElementById('alertDialog').classList.remove('active'); if(_reloadAfterAlert) location.reload(); }
 
 // ─── VERSION CHIPS (v8.3.2) ─────────────────────────────────────────────────
 // Paints every [data-app-version-chip] span with the current APP_VERSION on init.
@@ -2881,6 +3035,10 @@ function dispatch(event) {
       case 'workoutLevelDisplay':
         if(document.getElementById('tab-workouts').classList.contains('active')) renderWorkouts();
         break;
+      case 'quick':             if(typeof renderQuick === 'function') renderQuick(); break;
+      case 'progress':
+        if(document.getElementById('tab-track').classList.contains('active') && typeof renderCheckIn === 'function') { renderCheckIn(); renderWeightChart(); renderWeights(); }
+        break;
       case 'autoItems':
         refreshAutoItems();
         break;
@@ -2889,6 +3047,8 @@ function dispatch(event) {
         if(document.getElementById('tab-workouts').classList.contains('active')) renderWorkouts();
         if(document.getElementById('tab-nutrition').classList.contains('active')) renderNutrition();
         if(document.getElementById('tab-rules').classList.contains('active')) renderRules();
+        if(typeof renderRoadmap === 'function') renderRoadmap();
+        if(typeof planUI === 'function') planUI();
         break;
     }
   });
@@ -2919,16 +3079,16 @@ function getActivePlan() {
 // switchTab: hides all sections and shows only the requested one.
 // Also triggers content rendering for tabs that build HTML dynamically.
 // Called by the bottom nav bar buttons — each passes its own element as 'btn'.
-function switchTab(id, btn) {
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+function switchTab(id) {
+  if(!document.getElementById('tab-'+id)) return;
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.getElementById('tab-'+id).classList.add('active');
-  if(btn) btn.classList.add('active');
   if(id==='months') renderCalendar();
   if(id==='workouts') renderWorkouts();
   if(id==='nutrition') renderNutrition();
   if(id==='rules') renderRules();
   if(id==='track') { renderWeights(); renderTrackFoodLog(); renderRecentNotes(); renderRadar(); if(typeof renderRealityCheck === 'function') renderRealityCheck(); }
+  if(typeof shellSync === 'function') shellSync(id);
 }
 
 // ─── TODAY ───────────────────────────────────────────────────────────────────
@@ -2963,7 +3123,8 @@ function isFastDay(dateStr) {
 }
 
 // isLightDay: checks if a given dateStr is marked as a light eating day in storage
-function isLightDay(dateStr) { return !!(gs(SK.lightDays)||{})[dateStr]; }
+// (dated plans set their own calories per date, so a light mark means nothing there)
+function isLightDay(dateStr) { return !!(gs(SK.lightDays)||{})[dateStr] && !(typeof planOnDate === 'function' && planOnDate(dateStr).dated); }
 
 // getDayType: returns 'fast', 'light', or 'normal' for a given date
 function getDayType(dateStr) {
@@ -3021,7 +3182,7 @@ function resolveSupplementSub(itemId, originalSub, dayOfWeek, dayType, s) {
 function updateTodayTab() {
   const s = getSettings();
   const plan = getActivePlan();
-  const cal = s.calories || 1500;
+  const cal = dayCeiling(todayStr());
 
   // Active plan banner
   const banner = document.getElementById('activePlanBanner');
@@ -3118,7 +3279,7 @@ function getDayLog(dateStr) {
 // e.g. saveDayLogField('2026-03-11', { weight: 103.5 }) only touches the weight field.
 function saveDayLogField(dateStr, fields) {
   const all = gs(SK.dayLogs)||{};
-  if(!all[dateStr]) all[dateStr] = {};
+  if(!all[dateStr] || typeof all[dateStr] !== 'object') all[dateStr] = {};
   Object.assign(all[dateStr], fields);
   ss(SK.dayLogs, all);
 }
@@ -3137,166 +3298,11 @@ function toggleSickDay(dateStr, checked) {
   dispatch('DAY_SAVED');
 }
 
-// getValidCheckCompletion: completion ratio for a given date.
-// total = count of items/subs/_workout actually rendered in the UI for that day.
-// Fixes a pre-v5.2.0 bug where total was the count of checks the user had TOUCHED,
-// so a user who ticked 3 of 15 items would display as 100% compliant.
-function getValidCheckCompletion(dateStr) {
-  const log = getDayLog(dateStr);
-  const checks = log.checks || {};
-  const plan = getActivePlan();
-  if(!plan) return { done:0, total:0, pct:0 };
-
-  const isFast = !!(gs(SK.fastDays)||{})[dateStr];
-  const isLight = !!(gs(SK.lightDays)||{})[dateStr];
-  const _rawChecklist = isFast ? (plan.checklistFast||[]) : isLight ? (plan.checklistLight||plan.checklistNormal||[]) : (plan.checklistNormal||[]);
-  const _supOn = getSettings().supplementsEnabled !== false;
-  const checklist = _rawChecklist.filter(item => !(item.group === 'SUPPLEMENTS' && !_supOn));
-  const day = strToDate(dateStr).getDay();
-
-  let done = 0;
-  let total = 0;
-  const _autoIds = getAutoWorkoutIds(plan);
-  const _noSession = getCountableWorkoutRows(dateStr) === 0;
-
-  checklist.forEach(item => {
-    if (_noSession && _autoIds.includes(item.id)) return; // N/A: nothing scheduled
-    if (item.subItems && item.subItems.length) {
-      // Parent with subItems is a derived aggregate — not counted independently.
-      // Each sub counts if its day-of-week filter (if any) allows it.
-      item.subItems.forEach(si => {
-        if (si.days && !si.days.includes(day)) return;
-        total++;
-        if (checks[si.id]) done++;
-      });
-    } else {
-      total++;
-      if (checks[item.id]) done++;
-    }
-  });
-
-  // _workout: counted only when the fallback card is actually rendered
-  // (checklist has no AUTO_WORKOUT items — typically fast/light days).
-  const hasWorkoutItems = checklist.some(i => _autoIds.includes(i.id));
-  if (!hasWorkoutItems && !_noSession) {
-    total++;
-    if (checks['_workout']) done++;
-  }
-
-  return { done, total, pct: total > 0 ? Math.round((done/total)*100) : 0 };
-}
-
-// migrateOrphanedChecks: cleanup of check IDs that no longer exist in the current
-// checklist definition. Runs on app init. Idempotent — safe to run multiple times.
-// Info items (f2 calorie card) ARE kept in checks — they track pass/fail for completion.
-function migrateOrphanedChecks() {
-  const plan = getActivePlan();
-  if(!plan) return;
-
-  const dayLogs = gs(SK.dayLogs) || {};
-  const fastDays = gs(SK.fastDays) || {};
-  const lightDays = gs(SK.lightDays) || {};
-  let changed = false;
-
-  Object.keys(dayLogs).forEach(dateStr => {
-    const log = dayLogs[dateStr];
-    const checks = log.checks;
-    if(!checks || Object.keys(checks).length === 0) return;
-
-    const isFast = !!fastDays[dateStr];
-    const isLight = !!lightDays[dateStr];
-    const checklist = isFast ? (plan.checklistFast||[]) : isLight ? (plan.checklistLight||plan.checklistNormal||[]) : (plan.checklistNormal||[]);
-
-    const validIds = new Set();
-    checklist.forEach(item => {
-      validIds.add(item.id);
-      if(item.subItems) item.subItems.forEach(sub => validIds.add(sub.id));
-    });
-    validIds.add('_workout');
-
-    // v8.10.9: never destroy history. Ids not in the current plan's checklist
-    // move to log.checksArchive (kept, not counted) instead of being deleted —
-    // switching plans used to silently erase every past day's ticks.
-    Object.keys(checks).forEach(checkId => {
-      if(checkId.startsWith('wex')) return;
-      if(!validIds.has(checkId)) {
-        log.checksArchive = log.checksArchive || {};
-        log.checksArchive[checkId] = checks[checkId];
-        delete checks[checkId]; changed = true;
-      }
-    });
-
-    // v8.2.0 fix: derive auto-workout items from workoutSessions for EVERY date
-    // whose rendered checklist contains them — regardless of whether the key
-    // already exists in `checks`. Previous behaviour gated on `(itemId in checks)`,
-    // so days where the user logged workouts retroactively (the auto-items never
-    // got tapped on TODAY) stayed forever-missing in checks, and the calendar
-    // counter treated them as un-done → past day rendered PARTIAL even though
-    // every session was 100% complete. Inserting based on validIds + threshold
-    // makes the derivation idempotent across init for all historical days.
-    const sessions = log.workoutSessions || {};
-    getAutoWorkoutIds(plan).forEach(itemId => {
-      // Only derive items that the rendered checklist for this date contains
-      // (e.g. fast-day checklists don't include m2/m3/e1/e2/e3 — leave them alone)
-      if(!validIds.has(itemId)) return;
-      const sessType = WORKOUT_ITEM_SESSION[itemId] || 'evening';
-      const sess = sessions[sessType] || (sessType === 'morning' ? sessions['evening'] : null);
-      if(sess && sess.total > 0) {
-        const pct = sess.done / sess.total;
-        const shouldBeDone = pct >= 0.8;
-        if(checks[itemId] !== shouldBeDone) { checks[itemId] = shouldBeDone; changed = true; }
-      }
-    });
-    // _workout pseudo-item: getValidCheckCompletion only counts it when the
-    // rendered checklist has no AUTO_WORKOUT items (fast/light days). Derive
-    // from global workoutToday counts so retroactive logging flips those days
-    // to FULL on the calendar without needing the user to tick anything.
-    const hasAutoWorkoutInChecklist = getAutoWorkoutIds(plan).some(id => validIds.has(id));
-    if(!hasAutoWorkoutInChecklist && log.workoutTodayTotal > 0) {
-      const globalPct = (log.workoutTodayDone || 0) / log.workoutTodayTotal;
-      const shouldBeDone = globalPct >= 0.8;
-      if(checks['_workout'] !== shouldBeDone) { checks['_workout'] = shouldBeDone; changed = true; }
-    }
-
-    // v8.2.0 fix: water items follow the same pattern — derive from log.water
-    // for every water-type item in the rendered checklist, regardless of
-    // whether the check already exists. Past days where water was logged but
-    // the water item was never tapped now flip to done automatically.
-    checklist.forEach(item => {
-      if(item.type === 'water' && item.waterTarget) {
-        const waterVal = log.water || 0;
-        const shouldBeDone = waterVal >= item.waterTarget;
-        if(checks[item.id] !== shouldBeDone) { checks[item.id] = shouldBeDone; changed = true; }
-      }
-    });
-
-    // Compute calorie info items from food log (v6.2.1 — runs for every info item
-    // whether or not it's already in checks). Pre-fix bug: the `(item.id in checks)`
-    // guard meant legacy days where the user never tapped the calorie card left f2
-    // missing entirely, so the completion counter treated it as not-done and past
-    // days showed partial even when every other item was ticked. Fix: always
-    // populate info-item check values from the food log evaluator.
-    checklist.forEach(item => {
-      if(item.type === 'info') {
-        const fl = (gs(SK.foodLog) || {})[dateStr] || [];
-        const calTotal = fl.reduce((sum, e) => sum + (e.calories || 0), 0);
-        const ceiling = (gs(SK.settings) || {}).calories || 1500;
-        const goalMode = plan.goalMode || 'cut';
-        const cs = evalCalorieStatus(calTotal, ceiling, goalMode, fl.length > 0);
-        const calPass = cs.calPass;
-        if(checks[item.id] !== calPass) { checks[item.id] = calPass; changed = true; }
-      }
-    });
-  });
-
-  if(changed) {
-    ss(SK.dayLogs, dayLogs);
-  }
-}
-
+// getValidCheckCompletion + the past-day checklist rules live in modules/day-core.js (v9.0.0).
 
 // updateProgress: counts visible checklist items, calculates % done, updates the bar
 function updateProgress() {
+  if(!document.querySelector('.check-item')) return; // timeline plans draw their own bar
   let total=0, done=0;
   document.querySelectorAll('.check-item').forEach(item=>{
     const grp = item.closest('.checklist-group');
@@ -3383,7 +3389,11 @@ function updateGoalBar(current) {
   const target = s.targetKg || null; // v8.10.9: no hardcoded personal target
   // Start = oldest logged weight entry, fall back to settings.currentKg
   const weights = gs(SK.weights)||[];
-  const start = weights.length ? weights[weights.length-1].weight : (s.currentKg || current);
+  // v9.0.0: progress is measured from where the current schedule started. The oldest
+  // weight ever logged made a gain after a cut read "100% done".
+  const _sch = gs(SK.schedule);
+  const _psk = getActivePlan().dated ? planStartKg(getActivePlan()) : null;
+  const start = _psk || (_sch && _sch.startWeight) || (weights.length ? weights[weights.length-1].weight : (s.currentKg || current));
   // Guard: if no weight data exists at all, show dashes instead of "null"
   if(current === null || current === undefined) {
     document.getElementById('currentWeightDisplay').textContent = '—';
@@ -3458,6 +3468,7 @@ function updateProjection() {
 
   const strip = document.getElementById('projectionStrip');
   if(!strip) return;
+  if(getActivePlan().dated) return; // PROGRESS shows the plan's own expected weight instead
 
   // Need at least 2 data points
   if(weights.length < 2) {
@@ -3474,6 +3485,12 @@ function updateProjection() {
   // Use up to last 7 weight entries
   const recent = weights.slice(0, Math.min(7, weights.length));
   const latest = recent[0];
+  if((strToDate(todayStr()) - strToDate(latest.date)) / 86400000 > 7) {
+    document.getElementById('projBasis').textContent = 'Last weigh-in was ' + latest.date + '. Log today\'s weight for a projection.';
+    ['projSundayKg','projLow','projHigh'].forEach(i => { document.getElementById(i).textContent = '—'; });
+    document.getElementById('projDelta').textContent = '';
+    return;
+  }
 
   // Phase 4 (v7.2.3): spike-trim + implausibility check via the shared helper
   // (extracted from the original v7.1.0 inline logic). Same behaviour, now
@@ -3504,13 +3521,12 @@ function updateProjection() {
   // Now includes calorie compliance: if food log shows over-ceiling, penalise that day
   const now7 = new Date(); now7.setHours(0,0,0,0);
   const recentLogs = [];
-  for(let i=0;i<7;i++){
+  for(let i=1;i<=7;i++){ // completed days only: this morning's empty checklist is not a miss
     const d=new Date(now7); d.setDate(d.getDate()-i);
     const log=dayLogs[dateToStr(d)];
     if(log) recentLogs.push({ log, dateStr: dateToStr(d) });
   }
   let complianceScore = 0.85;
-  const settingsCal = s.calories || 1500;
   if(recentLogs.length >= 3){
     const avgCompliance = recentLogs.reduce((sum,entry)=>{
       // v8.10.9: score against the day's rendered checklist (not every stored
@@ -3521,9 +3537,9 @@ function updateProjection() {
       // Calorie compliance: if food log exceeds ceiling, penalise proportionally
       // (not on bulk — eating above the target is the point there).
       const dc = getDayCalories(entry.dateStr);
-      const _isBulkPlan = (getActivePlan() || {}).goalMode === 'bulk';
-      if(!_isBulkPlan && dc.hasData && dc.total > settingsCal && !isFastDay(entry.dateStr) && !isLightDay(entry.dateStr)) {
-        dayScore *= Math.min(1, settingsCal / dc.total);
+      const _isBulkPlan = planOnDate(entry.dateStr).goalMode === 'bulk', _ceil = dayCeiling(entry.dateStr);
+      if(!_isBulkPlan && dc.hasData && dc.total > _ceil && !isFastDay(entry.dateStr)) {
+        dayScore *= Math.min(1, _ceil / dc.total);
       }
       return sum + dayScore;
     },0) / recentLogs.length;
@@ -3537,9 +3553,7 @@ function updateProjection() {
   // Projection: base rate adjusted for upcoming fast/light days
   // Uses actual food log data for past days where available, falls back to s.calories
   const tdee = s.tdee || 2600;
-  const cal = s.calories || 1500;
   const fastDayDeficit = tdee / 7700; // kg lost on a full fast day
-  const lightDayCal = Math.round(tdee * getLightDayFraction()); // per-plan light-day intake
 
   // Calculate formula rate using actual intake data where available
   // For days ahead, use actual logged data if available (today), else use s.calories
@@ -3558,13 +3572,13 @@ function updateProjection() {
     } else if(lightDays[ds]) {
       // Light eating day: reduced intake
       const dc = getDayCalories(ds);
-      const dayCal = dc.hasData ? dc.total : lightDayCal;
+      const dayCal = dc.hasData ? dc.total : dayCeiling(ds);
       totalFormulaDeficit += (tdee - dayCal) / 7700;
     } else {
       // Eating day: use actual logged data if available, else s.calories
       // Allow negative deficit (surplus) — don't clamp, so projection reflects reality
       const dc = getDayCalories(ds);
-      const dayCal = dc.hasData ? dc.total : cal;
+      const dayCal = dc.hasData ? dc.total : dayCeiling(ds);
       totalFormulaDeficit += (tdee - dayCal) / 7700;
     }
   }
@@ -3708,6 +3722,7 @@ function renderWorkouts() {
   const s = getSettings();
   const container = document.getElementById('workoutContent');
   buildWeekGrid();
+  if (plan.sessionFor || planOnDate(trainerDate()).sessionFor) { renderTrainer(); return; }
   _resetExRowInstances();
   // ── v8.5.0 WORKOUT ENGINE BRANCH (opt-in BETA) ──────────────────────────────
   // Fully defensive: only runs when the user enabled it AND the engine loaded.
@@ -3834,7 +3849,7 @@ function updateWorkoutProgress() {
       });
     }
   });
-  saveDayLogField(todayStr(), { workoutTodayTotal: total, workoutTodayDone: done, workoutSessions: sessions });
+  // v9.0.0: this only draws. Saving here wrote a day log just for opening the tab.
   if(total === 0) { container.innerHTML = ''; return; }
   const pct = Math.round((done / total) * 100);
   container.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted);letter-spacing:1px">TODAY'S EXERCISES</span><span style="font-family:'DM Mono',monospace;font-size:0.62rem;color:${pct===100?'var(--accent)':'var(--muted)'}">${done}/${total} ${pct===100?'COMPLETE':''}</span></div><div style="height:3px;background:var(--border);border-radius:2px;overflow:hidden"><div style="height:100%;background:${pct===100?'var(--accent)':'var(--accent2)'};width:${pct}%;transition:width 0.3s"></div></div>`;
@@ -3863,42 +3878,12 @@ function renderRules() {
 // logWeight: reads the TRACK tab weight input, validates it (40–250kg),
 // upserts today's entry in SK.weights (replaces if today already exists),
 // then fires WEIGHT_LOGGED to update goal bar, projection, etc.
-function logWeightFromToday() {
-  const input = document.getElementById('todayWeightInput');
-  const val = parseFloat(input.value);
-  if(isNaN(val)||val<40||val>250){input.style.borderColor='var(--danger)';setTimeout(()=>input.style.borderColor='',1000);return;}
-  const weights = gs(SK.weights)||[];
-  const today = todayStr();
-  const idx = weights.findIndex(w=>w.date===today);
-  if(idx>=0) weights.splice(idx,1);
-  weights.unshift({date:today, weight:val, ts:Date.now()});
-  weights.sort((a,b)=>b.date.localeCompare(a.date));
-  ss(SK.weights, weights);
-  saveDayLogField(today, { weight: val });
-  input.value='';
-  renderWeights();
-  syncCurrentKgFromLatestWeight();
-  recomputeAndApplyTDEE();
-  dispatch('WEIGHT_LOGGED');
-}
-
 function logWeight() {
   const input = document.getElementById('weightInput');
   const val = parseFloat(input.value);
   if(isNaN(val)||val<40||val>250){input.style.borderColor='var(--danger)';setTimeout(()=>input.style.borderColor='',1000);return;}
-  const weights = gs(SK.weights)||[];
-  const today = todayStr();
-  const idx = weights.findIndex(w=>w.date===today);
-  if(idx>=0) weights.splice(idx,1);
-  weights.unshift({date:today, weight:val, ts:Date.now()});
-  weights.sort((a,b)=>b.date.localeCompare(a.date));
-  ss(SK.weights, weights);
-  saveDayLogField(today, { weight: val });
   input.value='';
-  renderWeights();
-  syncCurrentKgFromLatestWeight();
-  recomputeAndApplyTDEE();
-  dispatch('WEIGHT_LOGGED');
+  saveWeight(todayStr(), val);
 }
 
 // renderWeights: rebuilds the weight history list in the TRACK tab.
@@ -3911,15 +3896,17 @@ function renderWeights() {
     const prev=weights[i+1];
     let delta='—',cls='delta-same';
     if(prev){const d=e.weight-prev.weight;delta=(d>0?'+':'')+d.toFixed(1)+'kg';cls=d<0?'delta-down':d>0?'delta-up':'delta-same';}
-    return `<div class="weight-entry"><div class="we-date">${e.date}</div><div class="we-weight">${e.weight} kg</div><div class="we-delta ${cls}">${delta}</div></div>`;
+    return `<div class="weight-entry"><div class="we-date">${esc(e.date)}</div><div class="we-weight">${esc(e.weight)} kg</div><div class="we-delta ${cls}">${delta}</div></div>`;
   }).join('');
-  if(weights.length) updateGoalBar(weights[0].weight);
+  updateGoalBar(weights[0].weight);
 }
 
 // clearWeightLog: destroys all weight entries after user confirmation
 function clearWeightLog() {
   showConfirm('CLEAR WEIGHTS', 'Clear all weight entries? This cannot be undone.', () => {
     ss(SK.weights,[]);
+    const _dl = gs(SK.dayLogs) || {}; // the copies in the day logs would bring them back
+    Object.values(_dl).forEach(l => { if(l) delete l.weight; }); ss(SK.dayLogs, _dl);
     renderWeights();
     dispatch('WEIGHT_LOGGED');
   }, { yesLabel:'CLEAR ALL', danger:true });
@@ -3932,8 +3919,6 @@ function renderTrackFoodLog() {
   const container = document.getElementById('trackFoodLog');
   if(!container) return;
   const fl = gs(SK.foodLog) || {};
-  const s = getSettings();
-  const ceiling = s.calories || 1500;
   // Collect last 7 days with food data, sorted newest first
   const now = new Date(); now.setHours(0,0,0,0);
   const days = [];
@@ -3952,7 +3937,7 @@ function renderTrackFoodLog() {
   days.forEach(day => {
     const d = strToDate(day.date);
     const total = day.entries.reduce((s,e) => s + (e.calories || 0), 0);
-    const rem = ceiling - total;
+    const ceiling = dayCeiling(day.date), rem = ceiling - total;
     const cls = total > ceiling ? 'color:var(--danger)' : rem <= 100 ? 'color:var(--accent2)' : 'color:var(--accent)';
     const isToday = day.date === todayStr();
     const label = isToday ? 'TODAY' : dayNames[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth()+1);
@@ -3982,8 +3967,10 @@ function renderRecentNotes() {
     if(log.weight) parts.push(`<span style="color:var(--accent2)">${log.weight}kg</span>`);
     if(log.water) parts.push(`<span style="color:#70c8ff">${log.water}L water</span>`);
     if(log.energy) parts.push(`<span style="color:var(--muted)">${log.energy}</span>`);
-    const checks = Object.values(log.checks||{});
-    if(checks.length) parts.push(`<span style="color:var(--green)">${checks.filter(Boolean).length}/${checks.length} done</span>`);
+    if(log.steps) parts.push(`<span style="color:var(--muted)">${Number(log.steps).toLocaleString('en-US')} steps</span>`);
+    if(log.sleepH) parts.push(`<span style="color:var(--muted)">${Number(log.sleepH)}h sleep</span>`);
+    const vc = getValidCheckCompletion(dateStr);
+    if(vc.done) parts.push(`<span style="color:var(--green)">${vc.done}/${vc.total} done</span>`);
     return `<div class="weight-entry" style="flex-direction:column;align-items:flex-start;gap:5px">
       <div style="display:flex;justify-content:space-between;width:100%">
         <span class="we-date">${dateStr}</span>
@@ -4005,13 +3992,10 @@ function renderRecentNotes() {
 }
 
 function deleteDayNote(dateStr) {
-  showConfirm('DELETE DAY LOG', `Delete all logged data for ${dateStr}? (notes, energy, water — weight log kept separately)`, () => {
+  showConfirm('DELETE DAY LOG', `Delete the notes, energy and water for ${dateStr}? Your ticks, workout, weight and food stay.`, () => {
     const all = gs(SK.dayLogs) || {};
     if(all[dateStr]) {
-      // Keep checks intact, clear everything else
-      const checks = all[dateStr].checks;
-      all[dateStr] = {};
-      if(checks) all[dateStr].checks = checks;
+      ['notes','energy','water'].forEach(k => delete all[dateStr][k]);
       ss(SK.dayLogs, all);
       dispatch('DAY_SAVED');
     }
@@ -4185,6 +4169,7 @@ function onPlanSelectChange() {
       noteEl.textContent = 'Auto-calculated from Mifflin-St Jeor equation. Override manually if you know your actual TDEE.';
     }
   }
+  document.getElementById('settingsOverlay').classList.toggle('sel-dated', !!plan.dated);
   autoFillTDEE();
   updateTimingUI(val);
   // Phase 3 (v7.2.2): hint depends on active plan — re-render on plan switch
@@ -4230,70 +4215,19 @@ function updateTimingUI(planKey) {
   }
 }
 
-// v8.0.0 (C1 fix): clear check IDs whose label differs between old plan and
-// new plan across all dayLogs. Same-label IDs (e.g., 'm1' = "Wake water" in
-// LITE/AGRO/CUT) are preserved. IDs unique to old plan are also cleared
-// (orphan cleanup beyond what migrateOrphanedChecks covers — this runs
-// proactively at plan switch instead of reactively at app init).
-//
-// Returns {scanned, cleared} counts so confirmPlan can log/notify if anything
-// was cleaned. Workout-related keys (wex*, _workout) are preserved — they're
-// per-day exercise state and don't have cross-plan semantic conflicts.
-function _cleanupCrossPlanCheckIds(oldPlanKey, newPlanKey) {
-  if (!oldPlanKey || !newPlanKey || oldPlanKey === newPlanKey) {
-    return { scanned: 0, cleared: 0 };
-  }
-  const oldPlan = (typeof PLANS !== 'undefined') ? (PLANS[oldPlanKey] || PLANS.default) : null;
-  const newPlan = (typeof PLANS !== 'undefined') ? (PLANS[newPlanKey] || PLANS.default) : null;
-  if (!oldPlan || !newPlan) return { scanned: 0, cleared: 0 };
-  // Build label maps for old and new plans across normal/fast/light + subItems.
-  const buildLabelMap = (plan) => {
-    const map = {};
-    const lists = [plan.checklistNormal, plan.checklistFast, plan.checklistLight].filter(Boolean);
-    for (const list of lists) {
-      for (const item of list) {
-        if (item && item.id) map[item.id] = (item.label || '');
-        if (item && Array.isArray(item.subItems)) {
-          for (const si of item.subItems) {
-            if (si && si.id) map[si.id] = (si.name || si.label || '');
-          }
-        }
-      }
-    }
-    return map;
-  };
-  const oldLabels = buildLabelMap(oldPlan);
-  const newLabels = buildLabelMap(newPlan);
-  // Build the set of IDs that should be cleared:
-  //   - In old plan but not in new plan (orphan)
-  //   - In both plans but with different labels (semantic conflict — C1)
-  const idsToClear = new Set();
-  for (const id in oldLabels) {
-    if (!(id in newLabels)) { idsToClear.add(id); continue; }
-    if (oldLabels[id] !== newLabels[id]) idsToClear.add(id);
-  }
-  if (idsToClear.size === 0) return { scanned: 0, cleared: 0 };
-  const dayLogs = gs(SK.dayLogs) || {};
-  let scanned = 0, cleared = 0;
-  for (const ds in dayLogs) {
-    const log = dayLogs[ds];
-    if (!log || !log.checks) continue;
-    scanned++;
-    let dirty = false;
-    for (const id of idsToClear) {
-      if (id in log.checks) {
-        // v8.10.9: archive (keyed by the plan it belonged to) instead of
-        // deleting — the tick history survives a plan switch and can be
-        // recovered; archived ids are never counted toward completion.
-        log.checksArchive = log.checksArchive || {};
-        log.checksArchive[oldPlanKey + ':' + id] = log.checks[id];
-        delete log.checks[id]; dirty = true; cleared++;
-      }
-    }
-    if (dirty) dayLogs[ds] = log;
-  }
-  if (cleared > 0) ss(SK.dayLogs, dayLogs);
-  return { scanned, cleared };
+// Dated plans own their whole calendar: Settings hides the schedule and calculator
+// buttons that would fight it (v9.0.0).
+function planUI() {
+  const d = !!getActivePlan().dated;
+  document.body.classList.toggle('dated', d);
+  const seg = document.getElementById('startForgeRow'); if(seg) seg.style.display = d ? 'none' : '';
+}
+// Everything that must happen when the plan key changes, whichever button did it.
+function afterPlanSwitch(oldKey, newKey) {
+  if(!oldKey || oldKey === newKey) return;
+  clearPlanMarks(oldKey, todayStr(), !!(PLANS[oldKey]||{}).dated);
+  swapTodayChecks(oldKey, newKey);
+  if((PLANS[oldKey]||{}).dated && (gs(SK.schedule)||{}).scheduleMode === 'dated') { ss(SK.schedule, null); dispatch('SCHEDULE_REMOVED'); }
 }
 
 // confirmPlan: saves all settings inputs to storage, updates the header badge,
@@ -4302,6 +4236,7 @@ function confirmPlan() {
   const val = normalizePlanKey(document.getElementById('planSelect').value);
   const s = getSettings();
   const oldPlanKey = s.plan; // capture BEFORE we overwrite
+  if (val === 'forge' && oldPlanKey !== 'forge') { closeSettings(); startForge(); return; } // sets dates, schedule and calories together
   s.plan = val;
   s.name = (document.getElementById('settingName').value||'').trim();
   const calInput = parseFloat(document.getElementById('settingCalories').value);
@@ -4347,16 +4282,7 @@ function confirmPlan() {
     s.activityByDayType = null;
   }
   saveSettings(s);
-  // v8.0.0 (C1 fix): clear check IDs whose label changed between old plan and
-  // new plan across all dayLogs. Runs AFTER saveSettings so the new plan key
-  // is committed before the cleanup. Console-logs the cleanup count for the
-  // user to confirm in DevTools.
-  if (oldPlanKey && oldPlanKey !== val) {
-    try {
-      const r = _cleanupCrossPlanCheckIds(oldPlanKey, val);
-      if (r.cleared > 0) console.log('[plan-switch] cleared ' + r.cleared + ' stale check id(s) across ' + r.scanned + ' day(s)');
-    } catch (e) { console.warn('[plan-switch] check cleanup failed:', e); }
-  }
+  afterPlanSwitch(oldPlanKey, val);
   // v7.9.0 BUG FIX: if linked-offset mode is on, the linked value MUST win
   // over any manually-typed calorie ceiling captured above. Re-run sync
   // after persisting the form so the linked-mode-managed value overrides
@@ -4388,12 +4314,8 @@ function setCurrentWeight() {
   const val = parseFloat(document.getElementById('settingCurrentKg').value);
   // v8.0.0 (H4 fix): unified to 40-250 kg across HTML, confirmPlan, setCurrentWeight.
   if(isNaN(val) || val < 40 || val > 250) { showAlert('Enter a valid weight between 40–250 kg.'); return; }
-  const s = getSettings();
-  s.currentKg = val;
-  saveSettings(s);
-  updateGoalBar(val);
-  dispatch('WEIGHT_LOGGED');
-  showAlert('Current weight set to ' + val + ' kg.');
+  saveWeight(todayStr(), val);
+  showAlert('Logged ' + val + ' kg as today\'s weight.');
 }
 
 // ─── TDEE AUTO-CALCULATION (Mifflin-St Jeor) ────────────────────────────────
@@ -4413,6 +4335,7 @@ const PLAN_ACTIVITY_DEFAULTS = {
   cut:         '1.55',  // CUT eat-day = 1.55, no fast days
   bulk:        '1.55',  // BULK weekly avg ≈ 1.51 (5 eat × 1.55 + 2 light × 1.40)
   maintenance: '1.375', // MAINT weekly avg ≈ 1.36 (6 eat × 1.375 + 1 light × 1.30)
+  forge:       '1.375', // FORGE sets its own multiplier per phase (activityFor)
   cycle:       '1.55'   // CYCLE weekly avg = 1.61 (6 eat × 1.65 + 1 fast × 1.35) — nearest dropdown step
 };
 
@@ -4448,6 +4371,7 @@ function _mifflinBMR(weight, height, age, sex) {
 function getWeeklyAvgActivity(plan, settings) {
   if (!settings) settings = getSettings();
   if (!plan) plan = (typeof getActivePlan === 'function') ? getActivePlan() : null;
+  if (plan && plan.activityFor) return plan.activityFor(todayStr());
   const userMap = settings && settings.activityByDayType;
   const planMap = plan && plan.activityByDayType;
   const map = (userMap && typeof userMap === 'object') ? userMap : planMap;
@@ -4507,7 +4431,7 @@ function computeAutoTDEE() {
     height, age, sex,
     activityLevel: document.getElementById('settingActivityLevel').value || '1.55'
   });
-  return _computeFormulaTDEE(weight, transient, null);
+  return _computeFormulaTDEE(weight, transient, PLANS[document.getElementById('planSelect').value] || null);
 }
 
 // Phase B: DOM-free Mifflin-St Jeor recompute. Reads from settings + latest
@@ -5165,7 +5089,7 @@ function calcDuration() {
     if(!isNaN(totalDays) && totalDays > 0) {
       dailySurplusOrDeficit = totalCalChange / totalDays;
       weeklySurplusOrDeficit = dailySurplusOrDeficit * 7;
-      const fastDayContribution = fastDaysPerWeek * tdee;
+      const fastDayContribution = fastDaysPerWeek * tdee + lightDayDeficitWk;
       const dietWeeklyDeficit = Math.max(0, weeklySurplusOrDeficit - fastDayContribution);
       if(eatDaysPerWeek > 0 && dietWeeklyDeficit > 0) {
         calcCals = Math.round(tdee - (dietWeeklyDeficit / eatDaysPerWeek));
@@ -5176,7 +5100,7 @@ function calcDuration() {
       impliedRate = (weeklySurplusOrDeficit / 7700).toFixed(2);
     } else if(hasCalOverride) {
       calcCals = calOverride;
-      weeklySurplusOrDeficit = (eatDaysPerWeek * (tdee - calcCals)) + (fastDaysPerWeek * tdee);
+      weeklySurplusOrDeficit = (eatDaysPerWeek * (tdee - calcCals)) + (fastDaysPerWeek * tdee) + lightDayDeficitWk;
       if(weeklySurplusOrDeficit <= 0) {
         flagEl.textContent = '✗ CALORIES TOO HIGH — NO DEFICIT';
         flagEl.style.cssText='display:block;background:rgba(255,68,68,0.12);color:var(--danger);padding:7px 10px;border-radius:6px;font-size:0.75rem;font-weight:700;letter-spacing:1px';
@@ -5195,7 +5119,7 @@ function calcDuration() {
   const dietDeficit = planMode === 'bulk' ? Math.max(0, calcCals - tdee) : Math.max(0, tdee - calcCals);
 
   // Weekly average calories (accounts for fast days)
-  const weeklyCalIntake = calcCals * eatDaysPerWeek;
+  const weeklyCalIntake = calcCals * eatDaysPerWeek + lightDaysPerWeek * getLightDayFraction(plan) * tdee;
   const weeklyAvgCals = weeklyCalIntake / 7;
 
   // ── SANITY GATES (risk-aware) ──
@@ -5232,7 +5156,7 @@ function calcDuration() {
     if(risk === 'standard') {
       if(calcCals < 800) {
         flagLevel = 'unrealistic';
-        const safeKgPerWeek = ((eatDaysPerWeek*(tdee-800)) + (fastDaysPerWeek*tdee)) / 7700;
+        const safeKgPerWeek = ((eatDaysPerWeek*(tdee-800)) + (fastDaysPerWeek*tdee) + lightDayDeficitWk) / 7700;
         const safeDays = Math.ceil(totalCalChange / (safeKgPerWeek * 7700 / 7));
         warnings.push(`Eating days require only ${calcCals} cal — below 800 cal safe minimum for standard protocol. At 800 cal/day: ~${Math.ceil(safeDays/7)} weeks.`);
       } else if(calcCals < 1200) {
@@ -5478,8 +5402,7 @@ function applyAndViewNutrition() {
   saveSettings(s);
   dispatch('CALORIES_CHANGED');
   closeSettings();
-  const nutritionBtn = Array.from(document.querySelectorAll('.tab')).find(t => t.textContent.trim() === 'NUTRITION');
-  switchTab('nutrition', nutritionBtn || null);
+  switchTab('nutrition');
 }
 
 // promptSchedule: shows a confirmation popup before creating a schedule.
@@ -5516,13 +5439,17 @@ function applySchedule() {
   const mode = window._pendingScheduleMode || 'exact';
   const useDays = (mode === 'realistic' && p.realisticDays) ? p.realisticDays : p.totalDays;
 
-  const s = getSettings();
+  if((PLANS[p.planVal]||{}).dated) { showAlert('This plan has its own dates. Start it from PLAN.'); return; }
+  const s = getSettings(), _oldKey = s.plan || 'default';
+  if (_oldKey !== p.planVal) s.activityByDayType = null;
   s.plan = p.planVal;
   s.currentKg = p.curKg;
   s.targetKg = p.tgtKg;
   s.calories = p.cal;
   s.startDate = p.startDateStr;
   saveSettings(s);
+  afterPlanSwitch(_oldKey, p.planVal);
+  clearPlanMarks(p.planVal, todayStr()); // a shorter new schedule must not leave marks past its end
 
   const days = [];
   const start = strToDate(p.startDateStr);
@@ -5553,8 +5480,7 @@ function applySchedule() {
   dispatch('PLAN_CHANGED');
   closeSettings();
 
-  const monthsBtn = Array.from(document.querySelectorAll('.tab')).find(t => t.textContent.trim() === 'MONTHS');
-  switchTab('months', monthsBtn || null);
+  switchTab('months');
   setTimeout(() => renderCalendar(), 50);
 }
 
@@ -5814,6 +5740,7 @@ function confirmAdjust() {
 
   // Auto-set fast/light days for newly added schedule days
   const plan = PLANS[s.plan||'default'] || PLANS.default;
+  { const _t = new Date(today0); _t.setDate(_t.getDate() + 1); clearPlanMarks(s.plan||'default', dateToStr(_t)); }
   if((plan.fastDaysPerWeek || 0) > 0) {
     autoSetPlanFastDays(dateToStr(today0), adj.remainDays);
   }
@@ -5828,7 +5755,7 @@ function confirmAdjust() {
 }
 
 function endScheduleToday() {
-  showConfirm('END SCHEDULE TODAY', 'Mark today as the final day? Future auto-set fast and light eating days will be cleared. All past progress is kept.', () => {
+  showConfirm('END SCHEDULE TODAY', 'Mark today as the final day? All fast and light days after today are cleared, including ones you marked by hand. Past progress is kept.', () => {
     const sched = gs(SK.schedule);
     if(!sched) return;
     const today = todayStr();
@@ -6172,6 +6099,7 @@ async function sha256Hex(str) {
 }
 
 async function backupData() {
+  dismissBackupReminder();
   const backup = {
     version: 'ph_v1',
     schemaVersion: (typeof window.getSchemaVersion === 'function' ? window.getSchemaVersion() : 1) || 1,
@@ -6203,7 +6131,7 @@ async function backupData() {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 
   ss(SK.backupTs, String(Date.now()));
   // Phase 11 (v7.7.0): track last 5 backup events for cadence visibility
@@ -6212,7 +6140,7 @@ async function backupData() {
   while (_historyArr.length > 5) _historyArr.pop();
   ss(SK.backupHistory, _historyArr);
   if (typeof renderBackupHistory === 'function') renderBackupHistory();
-  showBackupStatus('✓ Backup downloaded. Save it somewhere safe — Google Drive, email to yourself, etc.', 'var(--green)');
+  showBackupStatus('✓ Backup sent to your downloads. Check the file is there, then keep a copy in Google Drive.', 'var(--green)');
 }
 
 // Phase 11 (v7.7.0): formats a UNIX timestamp as a relative-time label.
@@ -6247,7 +6175,7 @@ function renderBackupHistory() {
   }
   el.style.display = 'block';
   el.innerHTML = '<div class="backup-history-header">RECENT BACKUPS</div>'
-    + arr.map(e => `<div class="backup-history-row"><span class="bh-when">${_fmtRelativeTime(e.ts)}</span><span class="bh-name">${e.filename || 'protocol-health-backup.json'}</span></div>`).join('');
+    + arr.map(e => `<div class="backup-history-row"><span class="bh-when">${_fmtRelativeTime(e.ts)}</span><span class="bh-name">${esc(e.filename || 'protocol-health-backup.json')}</span></div>`).join('');
 }
 
 // exportMigrationLog: downloads the current ph_sch_v1 schema record as JSON.
@@ -6281,7 +6209,7 @@ const _SK_EXPECTED_TYPE = {
   lightDays: 'object', fastDayUnsets: 'object', lightDayUnsets: 'object',
   swDismissedVer: 'string', backupTs: 'string', backupHistory: 'array',
   schemaVersion: 'object',
-  exerciseCompletion: 'object', exerciseLevelLocks: 'object', progressionEvents: 'array'
+  exerciseCompletion: 'object', exerciseLevelLocks: 'object', progressionEvents: 'array', trainLog: 'object'
 };
 function _isExpectedType(val, expected) {
   if (val === null || val === undefined) return true; // null is allowed (missing key)
@@ -6324,53 +6252,49 @@ function _commitBackupRestore(backup, keys, exported) {
   const rejectedKeys = []; // v8.0.0 (H5): keys whose value type didn't match expected
   const failedKeys = [];
   const _own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  // v9.0.0: bring an older backup up to the current data shape before it is written.
+  let source = {};
   Object.entries(backup.data).forEach(([key, val]) => {
     const logicalKey = _own(SK, key) ? key : (_own(RAW_TO_LOGICAL, key) ? RAW_TO_LOGICAL[key] : null);
-    const storageKey = logicalKey ? SK[logicalKey] : undefined;
-    if (!storageKey) { skippedKeys.push(key); return; }
-    // v8.10.9: never overwrite the device's schema record from a backup — a
-    // restored older record made the next boot re-run old migrations over
-    // current-shape data (e.g. rebuilding real fast sessions as placeholders).
-    if (logicalKey === 'schemaVersion') return;
-    // v8.0.0 (H5 fix): type-check against the SK expected shape. Reject any
-    // key whose value type is wrong (would crash renderers downstream).
+    if (!logicalKey) skippedKeys.push(key); else source[SK[logicalKey]] = val;
+  });
+  if ((backup.schemaVersion || 1) < window.getSchemaVersion()) {
+    try { source = migrateDataMap(source, backup.schemaVersion || 1); } catch (e) { console.warn('[restore] could not upgrade the older backup:', e); }
+  }
+  const clean = {};
+  Object.entries(source).forEach(([storageKey, val]) => {
+    const logicalKey = RAW_TO_LOGICAL[storageKey];
+    // the device keeps its own schema record, banner and backup history
+    if (!logicalKey || ['schemaVersion','seenVer','swDismissedVer','backupTs'].includes(logicalKey)) return;
     const expected = _SK_EXPECTED_TYPE[logicalKey];
     if (expected && !_isExpectedType(val, expected)) {
-      rejectedKeys.push(key + ' (expected ' + expected + ', got ' + (Array.isArray(val) ? 'array' : typeof val) + ')');
+      rejectedKeys.push(logicalKey + ' (expected ' + expected + ', got ' + (Array.isArray(val) ? 'array' : typeof val) + ')');
       return;
     }
-    if (!ss(storageKey, val)) failedKeys.push(key);
+    clean[logicalKey] = sanitiseBackup(logicalKey, val);
   });
-  // Full UI refresh via dispatcher
-  const s = getSettings();
-  // v8.10.9: a restored backup can carry a retired plan key (e.g. 'tempcut') —
-  // normalise it here too, not only at boot.
-  const _np = normalizePlanKey(s.plan);
+  // "Overwrite everything" now means it: parts missing from the backup are emptied.
+  // Parts that were rejected as damaged leave the phone's own copy alone.
+  Object.keys(EMPTY).forEach(k => { if (!(k in clean) && !rejectedKeys.some(r => r.startsWith(k + ' '))) clean[k] = EMPTY[k]; });
+  // All or nothing: if any part cannot be written, put the old data back.
+  const before = {};
+  Object.keys(clean).forEach(k => { before[k] = localStorage.getItem(SK[k]); });
+  for (const k of Object.keys(clean)) if (!ss(SK[k], clean[k])) { failedKeys.push(k); break; }
+  if (failedKeys.length) {
+    Object.keys(before).forEach(k => { try { before[k] === null ? localStorage.removeItem(SK[k]) : localStorage.setItem(SK[k], before[k]); } catch (e) {} });
+    idbSyncAll();
+    showAlert('The backup could not be written (storage may be full). Nothing was changed.');
+    return;
+  }
+  const s = getSettings(), _np = normalizePlanKey(s.plan);
   if (_np !== s.plan) { s.plan = _np; s.activityByDayType = null; saveSettings(s); }
-  document.getElementById('planSelect').value = s.plan || 'default';
-  document.getElementById('settingRisk').value = s.risk || 'standard';
-  document.getElementById('settingSex').value = s.sex || 'male';
-  document.getElementById('settingActivityLevel').value = s.activityLevel || '1.55';
-  applyPlanUI(s.plan||'default');
-  syncCustomSelect('planSelectCustom','planSelect');
-  syncCustomSelect('riskSelectCustom','settingRisk');
-  syncCustomSelect('sexSelectCustom','settingSex');
-  syncCustomSelect('activitySelectCustom','settingActivityLevel');
-  dispatch('PLAN_CHANGED');
-  dispatch('WEIGHT_LOGGED');
-  dispatch('SCHEDULE_SET');
-  dispatch('FOOD_LOGGED');
-  dispatch('FAST_DAY_TOGGLED');
-  if(typeof EXERCISE_PROGRESSIONS !== 'undefined') dispatch('EXERCISE_LEVEL_CHANGED');
-  // v8.10.5 audit fix: honest wording — skips can be unknown/legacy keys, not
-  // only newer-version keys.
-  const skippedNote = skippedKeys.length ? ` (${skippedKeys.length} key${skippedKeys.length>1?'s':''} could not be mapped to app data and were skipped: ${skippedKeys.join(', ')})` : '';
-  // v8.0.0 (H5 fix): surface type-rejected keys so user knows the backup was malformed.
-  const rejectedNote = rejectedKeys.length ? ` (${rejectedKeys.length} key${rejectedKeys.length>1?'s':''} rejected for wrong type: ${rejectedKeys.join(', ')})` : '';
-  const failedNote = failedKeys.length ? ` (${failedKeys.length} key${failedKeys.length>1?'s':''} could NOT be written — storage may be full: ${failedKeys.join(', ')})` : '';
-  const _restoredN = keys.length - rejectedKeys.length - skippedKeys.length - failedKeys.length;
-  showBackupStatus(`${failedKeys.length ? '⚠' : '✓'} Restored ${_restoredN} data sets from backup (${exported}). A pre-restore snapshot of your previous data was downloaded.${skippedNote}${rejectedNote}${failedNote}`,
-                   (rejectedKeys.length || failedKeys.length) ? 'var(--accent2)' : 'var(--green)');
+  const notes = [];
+  if (skippedKeys.length) notes.push(skippedKeys.length + ' unknown part(s) skipped');
+  if (rejectedKeys.length) notes.push('damaged, so not restored: ' + rejectedKeys.join(', '));
+  // Restart instead of patching the open screens: half-refreshed Settings fields
+  // used to overwrite the restored values at the next CONFIRM.
+  _reloadAfterAlert = true;
+  showAlert('✓ Backup from ' + exported + ' restored.' + (notes.length ? '\n\nNote: ' + notes.join('; ') + '.' : '') + '\n\nA copy of what was here before was saved to your downloads. Tap OK to restart the app.');
 }
 
 // restoreData: triggered by the hidden file input when a file is picked.
@@ -6494,6 +6418,14 @@ document.getElementById('settingsOverlay').addEventListener('click',e=>{if(e.tar
 // their ready events forever — one 404'd/throwing module meant an eternal
 // opaque splash with no error surface at all. 15s covers slow first loads;
 // after that the splash comes down and the user gets an actionable message.
+// repairApp: drops the cached app files (never localStorage) and loads them again.
+async function repairApp() {
+  try {
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  } catch (e) { console.warn('[repair]', e); }
+  location.reload();
+}
 async function _awaitModuleGate(flagName, eventName, label) {
   if (window[flagName]) return true;
   const ok = await new Promise(resolve => {
@@ -6504,9 +6436,7 @@ async function _awaitModuleGate(flagName, eventName, label) {
     const _sp = document.getElementById('splashScreen');
     if (_sp) _sp.remove();
     console.error('[init] module gate timed out:', eventName);
-    if (typeof showAlert === 'function') {
-      showAlert('The app could not load its ' + label + ' module.\n\nYour data is safe — nothing has been changed.\n\nTry: reload the app. If you are offline, reconnect once so the update can finish downloading. If it keeps happening, clear this site\'s service worker (browser settings → site data) and reload.');
-    }
+    showConfirm('APP DID NOT LOAD', 'The ' + label + ' part is missing, usually because an update was cut short. Your data is safe. Connect to the internet and tap REPAIR. It downloads the app again and does not touch your data. Do not clear the site data in browser settings: that would erase your logs.', repairApp, { yesLabel: 'REPAIR' });
     return false;
   }
   return true;
@@ -6527,7 +6457,9 @@ async function runInit() {
   // v8.10.9: bounded — some WebKit builds never settle an IndexedDB open,
   // which used to leave the splash up forever on a first launch.
   try {
-    await Promise.race([idbAutoRestore(), new Promise(r => setTimeout(r, 5000))]);
+    let _wait = true;
+    await Promise.race([idbAutoRestore(() => _wait), new Promise(r => setTimeout(r, 5000))]);
+    _wait = false;
   } catch (e) { console.warn('[init] idbAutoRestore failed:', e); }
 
   // Gate 3: run schema migrations. Halts init on failure with a user-visible alert.
@@ -6581,12 +6513,12 @@ async function runInit() {
   if(splash) {
     const plan = PLANS[s.plan||'default'] || PLANS.default;
     splashPlan.textContent = plan.name || 'LITE PROTOCOL';
-    setTimeout(() => { splash.classList.add('fade-out'); }, 1750);
-    setTimeout(() => { splash.remove(); }, 2250);
+    setTimeout(() => { splash.classList.add('fade-out'); }, 500);
+    setTimeout(() => { splash.remove(); }, 900);
   }
 
   applyPlanUI(s.plan||'default');
-  migrateOrphanedChecks();
+  try { healArchivedChecks(); } catch (e) { console.warn('[init] check recovery failed:', e); }
   // v7.10.2: reconcile any drift between SK.fastSessions.dates[] and
   // SK.fastDays. Multi-day fasts spanning the bookend dates of a week
   // (e.g. Tue 4PM → Fri 7AM) used to leave the bookend dates flagged
@@ -6598,9 +6530,12 @@ async function runInit() {
       if (added > 0) console.log('[init] reconciled ' + added + ' fast-day(s) from sessions');
     } catch (e) { console.warn('[init] fast-day reconcile failed:', e); }
   }
+  planUI();
   updateFastUI();
   updateTodayTab();
   loadChecklist();
+  shellSync('today');
+  renderQuick();
   buildWeekGrid();
   renderWeights();
   updateGoalBar(getLatestWeight());
@@ -6630,12 +6565,15 @@ async function runInit() {
     try { recomputeAndApplyTDEE(); } catch (e) { console.warn('[init] TDEE resync failed:', e); }
   }
 
+  // v9.0.0: a dated plan's phases move water and food too much for this maths; the
+  // two-week check-in on PROGRESS does that job instead.
+  const _cal = !getActivePlan().dated;
   // v7.9.0 BUG FIX: clear stale calibration data BEFORE the sanity-revert
   // and weekly-calibration steps. If the stored lastCalibrationObserved is
   // > 21 days old AND fails today's sanity bounds, it's poisoned legacy
   // data (e.g. one-off broken-fast spike that the cadence gate then locked
   // in for weeks). Clearing it lets the next cycle evaluate fresh.
-  if (typeof clearStaleCalibrationData === 'function') {
+  if (_cal && typeof clearStaleCalibrationData === 'function') {
     try { clearStaleCalibrationData(); } catch (e) { console.warn('[calibration] stale-clear failed:', e); }
   }
 
@@ -6643,7 +6581,7 @@ async function runInit() {
   // If a previous calibration wrote an implausible value (e.g. after a sickness
   // weight spike), revert to the formula TDEE and notify the user. This is
   // the auto-recovery path — user doesn't need to manually fix it.
-  if (typeof autoRevertImplausibleTdee === 'function') {
+  if (_cal && typeof autoRevertImplausibleTdee === 'function') {
     try {
       const r = autoRevertImplausibleTdee();
       if (r && r.reverted && typeof showAlert === 'function') {
@@ -6655,7 +6593,7 @@ async function runInit() {
   // Phase D: weekly TDEE calibration. Runs once per app load; internal cadence
   // gate (>=7 days since last calibration) prevents over-firing. Skipped if
   // settings.tdeeManualOverride is true or if not enough data is gathered.
-  if (typeof weeklyCalibration === 'function') {
+  if (_cal && typeof weeklyCalibration === 'function') {
     try { weeklyCalibration(); } catch (e) { console.warn('[calibration] failed:', e); }
   }
   window._PH_INIT_DONE = true;
@@ -6682,7 +6620,7 @@ document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible') {
     const _cl = document.getElementById('todayChecklistContainer');
     const _dateChanged = !!(_cl && _cl.dataset.renderedFor && _cl.dataset.renderedFor !== todayStr());
-    if (_dateChanged && typeof dispatch === 'function') { try { dispatch('PLAN_CHANGED'); } catch (e) {} }
+    if (_dateChanged && typeof dispatch === 'function') { try { calendarToToday(); trainerToday(); recomputeAndApplyTDEE(); dispatch('PLAN_CHANGED'); } catch (e) { console.warn('[resume]', e); } }
     // Refresh today label
     document.getElementById('todayDayName').textContent = FULL_DAYS[new Date().getDay()];
     // Refresh TODAY tab checklist and fast UI in case date changed (midnight crossover)
@@ -6737,6 +6675,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 
 if('serviceWorker' in navigator) {
+  const _hadController = !!navigator.serviceWorker.controller; // first install is not an "update"
 
   // ── SW Registration ───────────────────────────────────────────────────
   // Store the registration object so resume listeners can call reg.update()
@@ -6804,7 +6743,7 @@ if('serviceWorker' in navigator) {
   let _bannerDismissed = false; // session flag — prevents re-show within same page load
 
   function showReloadBanner(cacheVer) {
-    if(_bannerDismissed) return;
+    if(_bannerDismissed || !_hadController) return;
     // If we know the cache version, check if user already dismissed this one
     const ver = cacheVer || _swCacheVersion;
     if(ver) {

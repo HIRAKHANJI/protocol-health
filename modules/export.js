@@ -66,7 +66,8 @@ export function generateExport() {
   const foodLog = gs(SK.foodLog)||{};
   const schedule = gs(SK.schedule);
   const s = getSettings();
-  const plan = PLANS[s.plan||'default'] || PLANS.default;
+  const plan = getActivePlan();
+  const _isFastDue = d => (planOnDate(d).fastDaysDow || []).includes(strToDate(d).getDay());
   const exportDate = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
@@ -100,8 +101,8 @@ export function generateExport() {
   const hasBothSegments = hasScheduled && hasNonScheduled;
 
   // Count scheduled fast days only up to today (not future ones)
-  const fastDaysScheduledSoFar = plan.fastDaysPerWeek > 0 ? allDatesInRange.filter(d=>d<=_todayExport&&plan.fastDaysDow.includes(strToDate(d).getDay())).length : 0;
-  const totalFastsInPlan = plan.fastDaysPerWeek > 0 ? allDatesInRange.filter(d=>plan.fastDaysDow.includes(strToDate(d).getDay())).length : 0;
+  const fastDaysScheduledSoFar = allDatesInRange.filter(d=>d<=_todayExport&&_isFastDue(d)).length;
+  const totalFastsInPlan = allDatesInRange.filter(_isFastDue).length;
 
   // BMI helper
   const calcBMI = (kg) => (s.height && kg) ? (kg / Math.pow(s.height/100, 2)).toFixed(1) : null;
@@ -114,7 +115,7 @@ export function generateExport() {
       const m = computeMacros(d);
       tP += m.proteinG; tC += m.carbsG; tF += m.fatG; tCal += m.cal; n++;
     });
-    if(n === 0) return { cal:s.calories||1500, proteinG:0, carbsG:0, fatG:0 };
+    if(n === 0) return { cal:dayCeiling(todayStr()), proteinG:0, carbsG:0, fatG:0 };
     return { cal:Math.round(tCal/n), proteinG:Math.round(tP/n), carbsG:Math.round(tC/n), fatG:Math.round(tF/n) };
   }
 
@@ -244,7 +245,7 @@ export function generateExport() {
         const entries = foodLog[d] || [];
         const dayCal = entries.reduce((sum,e)=>sum+(e.calories||0),0);
         totalCal += dayCal;
-        if(ceiling) { if(dayCal > ceiling) overCount++; else underCount++; }
+        if(ceiling) { if(dayCal > dayCeiling(d) * 1.03) overCount++; else underCount++; } // each day against its own target
         const dayP = entries.reduce((sum,e)=>sum+(e.protein||0),0);
         const dayC = entries.reduce((sum,e)=>sum+(e.carbs||0),0);
         const dayF = entries.reduce((sum,e)=>sum+(e.fat||0),0);
@@ -294,9 +295,9 @@ export function generateExport() {
     if(!hasAnyFood) return out;
 
     out += `${lvl} ${heading}\n\n`;
-    if(eatingDates.length) out += nutritionBlock('Eating Days', eatingDates, s.calories, false);
+    if(eatingDates.length) out += nutritionBlock('Eating Days', eatingDates, Math.round(eatingDates.reduce((t,d)=>t+dayCeiling(d),0)/eatingDates.length), false);
     if(lightEatingDates.length) {
-      const lightCeiling = Math.round((s.tdee||2600)*(typeof getLightDayFraction === 'function' ? getLightDayFraction() : 0.6));
+      const lightCeiling = Math.round(lightEatingDates.reduce((t,d)=>t+dayCeiling(d),0)/lightEatingDates.length);
       out += nutritionBlock('Light Eating Days', lightEatingDates, lightCeiling, false);
     }
     if(fastEatingDates.length) out += nutritionBlock('Broken Fast Days', fastEatingDates, null, true);
@@ -367,8 +368,7 @@ export function generateExport() {
       const type = fastDays[dateStr] ? 'Fast' : (lightDaysData[dateStr] ? 'Light' : 'Normal');
       let score = '—', status = '—';
       if(log.checks) {
-        const done = Object.values(log.checks).filter(Boolean).length;
-        const total = Object.keys(log.checks).length;
+        const { done, total } = getValidCheckCompletion(dateStr);
         if(total > 0) {
           const pct = Math.round(done/total*100);
           score = `${done}/${total} (${pct}%)`;
@@ -409,7 +409,7 @@ export function generateExport() {
         out += `- ${_esc(e.name)} — ${e.calories} cal${macros}\n`;
         dayCalTotal += e.calories || 0;
       });
-      const cal = s.calories || 1500;
+      const cal = dayCeiling(dateStr);
       out += `- **Total: ${dayCalTotal} / ${cal} cal**\n\n`;
     });
     return out;
@@ -484,7 +484,7 @@ export function generateExport() {
     md += `| Plan | ${plan.name} |\n`;
     md += `| Description | ${_esc(plan.subtitle)} |\n`;
     md += `| TDEE | ${s.tdee || plan.tdee} cal/day |\n`;
-    if(s.calories) md += `| Calorie Ceiling | ${s.calories} cal/day |\n`;
+    md += `| Calorie Target Today | ${dayCeiling(todayStr())} cal |\n`;
     if(plan.fastDaysPerWeek > 0) {
       const fastDayNamesList = plan.fastDaysDow.map(d => dayNames[d]).join(', ');
       md += `| Fasting Schedule | ${plan.fastDaysPerWeek} days/week (${fastDayNamesList}) |\n`;

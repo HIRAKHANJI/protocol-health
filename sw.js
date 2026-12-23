@@ -20,7 +20,7 @@
 // VERSION: bump CACHE_NAME (e.g. 'protocol-health-v8') when you deploy a major update.
 // This forces old caches to be deleted and new files to be fetched fresh.
 
-const CACHE_NAME = 'protocol-health-v57';
+const CACHE_NAME = 'protocol-health-v58';
 
 // ─── INSTALL ─────────────────────────────────────────────────────────────────
 // Runs once when the service worker is first registered (or when CACHE_NAME changes).
@@ -36,6 +36,8 @@ self.addEventListener('install', event => {
       // Critical files — these must be cached for the app to work offline.
       // Includes the migrations/, plans/, modules/, components/ ES modules (for app.html)
       // AND the assets/ bundle (for index.html landing page + install guide modal).
+      // cache:'reload' skips the browser's own cache: without it two deploys close
+      // together could freeze old module files into the new version (v9.0.0).
       return cache.addAll([
         './app.html',
         './index.html',
@@ -50,6 +52,13 @@ self.addEventListener('install', event => {
         './plans/bulk.js',
         './plans/maintenance.js',
         './plans/cycle.js',
+        './plans/forge.js',
+        './modules/day-core.js',
+        './modules/progression.js',
+        './modules/watch-import.js',
+        './components/shell.js',
+        './components/timeline.js',
+        './components/trainer.js',
         './plans/exercise-progressions.js',
         './modules/calendar.js',
         './modules/radar.js',
@@ -75,7 +84,7 @@ self.addEventListener('install', event => {
         './assets/landing-v5.js',
         './assets/install-guide.js',
         './assets/land-110m.json'
-      ])
+      ].map(u => new Request(u, { cache: 'reload' })))
         .then(() => {
           // Best-effort files — icons and Google Fonts
           // Promise.allSettled means one failure won't block the others
@@ -144,69 +153,29 @@ self.addEventListener('message', event => {
 });
 
 // ─── FETCH ───────────────────────────────────────────────────────────────────
-// Intercepts every outgoing network request from the app.
-// Strategy:
-//   - index.html: stale-while-revalidate (serve cache, update in background)
-//   - everything else: cache-first with network fallback
+// App files come only from this version's precache (v9.0.0). Nothing of ours is
+// written at fetch time: the old code refreshed app.html inside the OLD cache, so a
+// new page could run with old modules until the update finished.
+// Consequence: any change to an app file needs a CACHE_NAME bump to reach a phone.
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
+  const req = event.request;
+  if(req.method !== 'GET') return;
+  const own = new URL(req.url).origin === self.location.origin;
 
-  // index.html — stale-while-revalidate strategy
-  // Serve cached version immediately for speed, then fetch fresh copy in background.
-  // If the fresh copy is different, update the cache and notify the page.
-  if(url.pathname.endsWith('app.html') || url.pathname.endsWith('index.html') || url.pathname === '/' || url.pathname.endsWith('/')) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(cache => {
-        return cache.match(event.request).then(cached => {
-          const fetchPromise = fetch(event.request).then(networkResponse => {
-            if(networkResponse && networkResponse.status === 200) {
-              // Update the cache with the fresh version
-              cache.put(event.request, networkResponse.clone());
-
-              // If we had a cached version and served it, check if the new one differs
-              // Stale-while-revalidate: cache is already updated above.
-              // We do NOT notify the page here — header-based comparisons
-              // (etag, content-length) produce false positives on CDN edge
-              // servers (GitHub Pages). The reliable update signal is SW_UPDATED,
-              // which fires only when CACHE_NAME changes in sw.js.
-            }
-            return networkResponse;
-          }).catch(() => {
-            // Network failed — if we have a cached version, it was already returned below
-            // If no cache either, return offline response
-            if(!cached) return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
-          });
-
-          // Return cached immediately if available, otherwise wait for network
-          return cached || fetchPromise;
-        });
-      })
-    );
-    return;
-  }
-
-  // Default: cache-first for everything else (icons, fonts, manifest)
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-
-      // Cache hit — return immediately, no network needed
-      if(cached) return cached;
-
-      // Cache miss — fetch from network
-      return fetch(event.request).then(response => {
-        // Cache the response for next time (only cache valid 200 responses)
-        if(response && response.status === 200) {
-          const responseClone = response.clone(); // response body can only be read once — clone it
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
-        }
-        return response;
-
-      }).catch(() => {
-        // Network failed AND not in cache — return a minimal offline response.
-        // The app itself handles missing data gracefully, so this rarely surfaces.
-        return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
-      });
-
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // ignoreSearch: "app.html?install=true" and "x.js?v=9" are the same file here
+    const hit = await cache.match(req, { ignoreSearch: own });
+    if(hit) return hit;
+    try {
+      const res = await fetch(req);
+      // fonts: keep a copy for offline use
+      if(!own && res && (res.status === 200 || res.type === 'opaque')) { const copy = res.clone(); cache.put(req, copy).catch(() => {}); }
+      return res;
+    } catch (e) {
+      // offline and unknown address inside the app: open the app instead of an error
+      if(req.mode === 'navigate') return Response.redirect(new URL('./app.html', self.registration.scope).href);
+      return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+    }
+  })());
 });

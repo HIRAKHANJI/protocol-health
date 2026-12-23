@@ -232,7 +232,9 @@ export function computeObservedTDEE(days = 14) {
   let daysLogged = 0;
   // Phase 6 (v7.4.0): exclusion counters
   let excludedSick = 0, excludedLowCompliance = 0;
-  for (let d = new Date(oldestDate); d <= newestDate; d.setDate(d.getDate() + 1)) {
+  // v9.0.0: `<`, not `<=` — the newest weigh-in is a morning reading, so that day's
+  // food (often half logged) cannot have caused it.
+  for (let d = new Date(oldestDate); d < newestDate; d.setDate(d.getDate() + 1)) {
     const ds = dateToStr(d);
     const fl = foodLog[ds];
     const isFast = !!fastDays[ds];
@@ -307,8 +309,10 @@ export function computeATPFactor(settings, weights, plan) {
   // to ~10% per 4 weeks at aggressive (>=1.5 kg/wk). Capped at 15% lifetime.
   const aggressionFactor = Math.max(0, Math.min(1, (lossRate - 0.5) / 1.0));
   const ratePerFourWeeks = 0.05 + (aggressionFactor * 0.05);
-  const totalATP = Math.min(0.15, ratePerFourWeeks * (weeks / 4));
-  return Math.max(0.85, 1 - totalATP);
+  // a plan may cap it to match the simulation its numbers came from (v9.0.0)
+  const cap = (plan && plan.maxAdaptation) || 0.15;
+  const totalATP = Math.min(cap, ratePerFourWeeks * (weeks / 4));
+  return Math.max(1 - cap, 1 - totalATP);
 }
 
 // v7.9.0: returns the active plan from window scope, or null. Helper because

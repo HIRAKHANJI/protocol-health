@@ -19,7 +19,6 @@ export function computeRadarMetrics(days) {
   const weights = gs(SK.weights) || [];
   const s = getSettings();
   const plan = getActivePlan();
-  const cal = s.calories || 1500;
   const now = new Date(); now.setHours(0,0,0,0);
 
   // Establish anchor — earliest date user actually started tracking
@@ -97,7 +96,9 @@ export function computeRadarMetrics(days) {
     const dc = getDayCalories(ds);
     if (dc.hasData) {
       calDataDays++;
-      if (dc.total <= cal) {
+      const cal = dayCeiling(ds), gain = planOnDate(ds).goalMode === 'bulk';
+      if (gain) { calScoreSum += Math.min(100, Math.round(dc.total / cal * 100)); return; }
+      if (dc.total <= cal * 1.03) {
         calScoreSum += 100;
       } else {
         // Proportional: how close to ceiling? Floored at 0.
@@ -112,14 +113,14 @@ export function computeRadarMetrics(days) {
   // Today is excluded — day is in-progress, can't score completion yet
   // Past fast days scored by food absence weighted by checklist completion
   const lightDaysMap = gs(SK.lightDays)||{};
-  const lightDow = plan.lightDaysDow || [];
   const todayDateStr = dateToStr(new Date());
   let fastScheduled = 0, fastCompleted = 0;
   windowDates.forEach(ds => {
     if (!isPastTracked(ds)) return;
     if (ds === todayDateStr) return; // Today is in-progress — don't score
     const dow = strToDate(ds).getDay();
-    if (plan.fastDaysDow.includes(dow)) {
+    const _p = planOnDate(ds), lightDow = _p.lightDaysDow || [];
+    if ((_p.fastDaysDow || []).includes(dow)) {
       fastScheduled++;
       if (fastDays[ds]) {
         const dc = getDayCalories(ds);
@@ -142,7 +143,7 @@ export function computeRadarMetrics(days) {
       if (lightDaysMap[ds]) {
         fastScheduled++;
         const dc = getDayCalories(ds);
-        const lightCeil = Math.round((s.tdee || 2600) * (typeof getLightDayFraction === 'function' ? getLightDayFraction() : 0.6));
+        const lightCeil = dayCeiling(ds);
         if (!dc.hasData || dc.total <= lightCeil) fastCompleted++;
         else fastCompleted += 0.5;
       }
@@ -162,7 +163,7 @@ export function computeRadarMetrics(days) {
       waterCount++;
     }
   });
-  const waterTarget = 3.0;
+  const waterTarget = (dayChecklist(todayStr()).find(i => i.type === 'water') || {}).waterTarget || 3.0;
   const water = waterCount > 0 ? Math.min(100, Math.round((waterSum / waterCount / waterTarget) * 100)) : null;
 
   // 5. WEIGHT TREND — normalised score based on whether weight is moving in the right direction
@@ -200,6 +201,9 @@ export function computeRadarMetrics(days) {
       else if (dailyProgress === 0) weightTrend = 50;
       else weightTrend = Math.max(0, Math.round(50 + (dailyProgress / targetRate) * 50));
 
+      // holding weight is the goal in a hold/maintenance phase
+      const _hold = plan.goalMode === 'maintenance' || (plan.dated && ['hold', 'eid'].includes(plan.phaseFor(todayStr()).id));
+      if (_hold) weightTrend = Math.max(0, Math.round(100 - Math.abs(dailyChange) / 0.15 * 100));
       // Dampen weight trend when data is sparse — early readings are unreliable
       // Full confidence at 7+ data points. Below that, scale linearly.
       if (weightTrend !== null && windowWeights.length < 7) {
@@ -220,7 +224,7 @@ export function computeRadarMetrics(days) {
   // v8.10.9: no hardcoded personal target/start — no target set = no GOAL axis.
   if (weights.length > 0 && s.targetKg) {
     const target = s.targetKg;
-    const start = weights[weights.length - 1].weight;
+    const start = (plan.dated && planStartKg(plan)) || (sched && sched.startWeight) || weights[weights.length - 1].weight;
     const current = weights[0].weight;
     const totalChange = isBulkRadar ? (target - start) : (start - target);
     const progress = isBulkRadar ? (current - start) : (start - current);
@@ -271,10 +275,11 @@ export function computeRadarMetrics(days) {
     ? Math.min(100, Math.round((qualitySum / effectiveDays) * 100 + streakBonus))
     : null;
 
+  const _lightOnly = (plan.lightDaysDow || []).length > 0 && (plan.fastDaysDow || []).length === 0;
   const result = [
     { key: 'checklist', label: 'CHECKLIST', value: checklist, color: 'var(--accent)' },
     { key: 'calories', label: 'CALORIES', value: calories, color: 'var(--accent2)' },
-    { key: 'fasting', label: lightDow.length > 0 && plan.fastDaysDow.length === 0 ? 'LIGHT DAYS' : 'FASTING', value: fasting, color: lightDow.length > 0 && plan.fastDaysDow.length === 0 ? 'var(--light)' : 'var(--fast)' },
+    { key: 'fasting', label: _lightOnly ? 'LIGHT DAYS' : 'FASTING', value: fasting, color: _lightOnly ? 'var(--light)' : 'var(--fast)' },
     { key: 'water', label: 'WATER', value: water, color: '#4fc3f7' },
     { key: 'weight', label: 'WEIGHT TREND', value: weightTrend, color: 'var(--green)' },
     { key: 'goal', label: 'GOAL', value: goalProgress, color: '#ff7043' },
