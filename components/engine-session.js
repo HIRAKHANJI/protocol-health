@@ -61,7 +61,7 @@ function renderCard(title, meta, exercises, notes) {
     if (ex.rationale && ex.rationale.length) detailParts.push(ex.rationale.join(', '));
     const detail = detailParts.join(' · ');
     const dose = warmCool(kind) ? '' : formatDose(ex);
-    return `${head}<div class="exercise-row"><div><div class="ex-name">${ex.name}</div><div class="ex-detail">${detail}</div></div><div class="ex-sets">${dose}</div></div>`;
+    return `${head}<div class="exercise-row"><div style="display:flex;gap:8px;align-items:flex-start">${moveThumb(ex.name, dose)}<div><div class="ex-name">${ex.name}</div><div class="ex-detail">${detail}</div></div></div><div class="ex-sets">${dose}</div></div>`;
   }).join('');
   const noteRows = (notes || []).map(n => `<div class="section-note" style="padding:4px 0;opacity:0.7">${n}</div>`).join('');
   return `<div class="workout-card">

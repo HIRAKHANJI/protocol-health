@@ -20,7 +20,7 @@
 // VERSION: bump CACHE_NAME (e.g. 'protocol-health-v8') when you deploy a major update.
 // This forces old caches to be deleted and new files to be fetched fresh.
 
-const CACHE_NAME = 'protocol-health-v60';
+const CACHE_NAME = 'protocol-health-v61';
 
 // ─── INSTALL ─────────────────────────────────────────────────────────────────
 // Runs once when the service worker is first registered (or when CACHE_NAME changes).
@@ -60,6 +60,8 @@ self.addEventListener('install', event => {
         './components/fx.js',
         './components/timeline.js',
         './components/trainer.js',
+        './components/stick.js',
+        './plans/moves.js',
         './plans/exercise-progressions.js',
         './modules/calendar.js',
         './modules/radar.js',

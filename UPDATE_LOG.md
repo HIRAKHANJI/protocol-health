@@ -4,6 +4,19 @@ All version history for the app. Each entry records version number, date, scope,
 
 ---
 
+## Version 9.3.0 — 2026-12-26
+
+**Scope:** Minor. A moving stick figure for every exercise in all seven plans. Looks only: no plan content, saved data or numbers changed.
+**Banner:** "Every exercise now has a moving stick figure. Tap it to see how the move is done, or watch the whole workout."
+**CACHE_NAME:** v60 → v61.
+
+- **On TRAIN:** a small moving picture beside every exercise. It follows the level you are on, so a harder variation shows the harder move. Rows that are not exercises (meals, rest notes) have none.
+- **Tap a picture:** the big version with the working muscles in green, your sets, two or three steps, and a warning where one matters. Tap it for slow motion, swipe or use the arrows for the next exercise.
+- **Watch this workout:** goes through the whole session in order.
+- **See all exercises:** a library of 216 moves by type, at the bottom of TRAIN in every plan.
+- Drawn by the app itself, so it works offline and adds no video files. Only figures on screen move; with the phone set to reduce motion only the one you open moves.
+- **Files:** `plans/moves.js` (new), `components/stick.js` (new), `components/workout-card.js`, `components/trainer.js`, `components/engine-session.js`, `app.html`, `sw.js`.
+
 ## Version 9.2.0 — 2026-12-23
 
 **Scope:** Minor. Screen transitions everywhere, not only the bottom tabs. Looks only, no data changes.

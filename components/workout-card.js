@@ -24,11 +24,11 @@ export function exRowWithLevel(groupId, fallbackName, fallbackDetail, fallbackSe
   if(level !== null && prog) {
     const l = prog.levels.find(lv => lv.level === level);
     if(l) {
-      return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div><div><div class="ex-name">${l.exercise}</div><div class="ex-detail">${l.notes || fallbackDetail}</div></div></div><div style="display:flex;align-items:center;gap:8px"><div class="ex-sets">${keepSets ? fallbackSets : l.sets}</div><button class="level-badge" onclick="event.stopPropagation();openLevelSelector('${instanceKey}','${groupId}')">Lv${level}<span class="level-max">/${prog.levels[prog.levels.length-1].level}</span></button></div></div>`;
+      return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div>${moveThumb(l.exercise, keepSets ? fallbackSets : l.sets)}<div><div class="ex-name">${l.exercise}</div><div class="ex-detail">${l.notes || fallbackDetail}</div></div></div><div style="display:flex;align-items:center;gap:8px"><div class="ex-sets">${keepSets ? fallbackSets : l.sets}</div><button class="level-badge" onclick="event.stopPropagation();openLevelSelector('${instanceKey}','${groupId}')">Lv${level}<span class="level-max">/${prog.levels[prog.levels.length-1].level}</span></button></div></div>`;
     }
   }
   const maxLvl = prog ? prog.levels[prog.levels.length-1].level : '?';
-  return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div><div><div class="ex-name">${fallbackName}</div><div class="ex-detail">${fallbackDetail}</div></div></div><div style="display:flex;align-items:center;gap:8px"><div class="ex-sets">${fallbackSets}</div><button class="level-badge level-badge-unset" onclick="event.stopPropagation();openLevelSelector('${instanceKey}','${groupId}')">SET<span class="level-max">/${maxLvl}</span></button></div></div>`;
+  return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div>${moveThumb(fallbackName, fallbackSets)}<div><div class="ex-name">${fallbackName}</div><div class="ex-detail">${fallbackDetail}</div></div></div><div style="display:flex;align-items:center;gap:8px"><div class="ex-sets">${fallbackSets}</div><button class="level-badge level-badge-unset" onclick="event.stopPropagation();openLevelSelector('${instanceKey}','${groupId}')">SET<span class="level-max">/${maxLvl}</span></button></div></div>`;
 }
 
 // ─── ROW + CARD GENERATORS (consolidated from the workout content section) ─
@@ -36,7 +36,7 @@ export function exRowWithLevel(groupId, fallbackName, fallbackDetail, fallbackSe
 // exRow: returns an HTML row for one exercise (name + detail + sets/duration)
 export function exRow(name, detail, sets) {
   const wid = 'wex' + (_wexCounter++);
-  return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div><div><div class="ex-name">${name}</div><div class="ex-detail">${detail}</div></div></div><div class="ex-sets">${sets}</div></div>`;
+  return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div>${moveThumb(name, sets)}<div><div class="ex-name">${name}</div><div class="ex-detail">${detail}</div></div></div><div class="ex-sets">${sets}</div></div>`;
 }
 
 // workoutCard: wraps exercise rows in a collapsible card with a header and optional stretch rows
@@ -47,12 +47,12 @@ export function workoutCard(title, meta, rows, stretchRows='', days='') {
       <h3>${title}</h3>
       <div class="wch-right"><div class="meta">${meta}</div><span class="chevron">▼</span></div>
     </div>
-    <div class="workout-body">${rows}${stretchRows ? `<div style="background:rgba(221,136,255,0.05);border-top:1px solid var(--border);padding:6px 0">${stretchRows}</div>` : ''}</div>
+    <div class="workout-body">${(rows + stretchRows).includes('class="mvt"') ? watchBtn() : ''}${rows}${stretchRows ? `<div style="background:rgba(221,136,255,0.05);border-top:1px solid var(--border);padding:6px 0">${stretchRows}</div>` : ''}</div>
   </div>`;
 }
 
 // stretchRow: same as exRow but rendered in purple to distinguish cooldown/stretch work
 export function stretchRow(name, detail, duration) {
   const wid = 'wex' + (_wexCounter++);
-  return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div><div><div class="ex-name" style="color:#dd88ff">${name}</div><div class="ex-detail">${detail}</div></div></div><div class="ex-sets" style="color:#dd88ff">${duration}</div></div>`;
+  return `<div class="exercise-row wex-row" data-wid="${wid}" onclick="toggleWorkoutEx(this)"><div style="display:flex;gap:8px;align-items:flex-start"><div class="wex-cb"><span class="wex-tick">✓</span></div>${moveThumb(name, duration)}<div><div class="ex-name" style="color:#dd88ff">${name}</div><div class="ex-detail">${detail}</div></div></div><div class="ex-sets" style="color:#dd88ff">${duration}</div></div>`;
 }

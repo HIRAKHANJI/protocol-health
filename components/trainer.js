@@ -137,7 +137,7 @@ function liftHtml(r) {
   }).join('');
   const si = _sel && _sel.split(':')[0] === r.id ? +_sel.split(':')[1] : -1;
   const step = si >= 0 && r.reps[si] > 0 ? '<div class="tr-step"><span>Set ' + (si + 1) + ' was</span><button onclick="trainReps(\'' + r.id + '\',' + si + ',-1)">−</button><b>' + r.reps[si] + u + '</b><button onclick="trainReps(\'' + r.id + '\',' + si + ',1)">+</button><button class="ghost" onclick="trainReps(\'' + r.id + '\',' + si + ',-999)">undo</button></div>' : '';
-  return '<div class="tr-ex' + (r.done ? ' done' : '') + '"><div class="tr-top"><div><div class="tr-name">' + name + '</div><div class="tr-cue">' + r.ex.cue + '</div></div><div class="tr-m">' + r.ex.m + '</div></div>'
+  return '<div class="tr-ex' + (r.done ? ' done' : '') + '"><div class="tr-top">' + moveThumb(name, next.reps.length + ' × ' + next.reps[0] + u) + '<div class="tr-t"><div class="tr-name">' + name + '</div><div class="tr-cue">' + r.ex.cue + '</div></div><div class="tr-m">' + r.ex.m + '</div></div>'
     + '<div class="tr-note ' + next.why + '">' + (why[next.why] ? why[next.why] + ' ' : '') + next.note + (last ? '<span>' + last + '</span>' : '') + '</div>'
     + (r.ex.load && r.w === null && r.reps.some(x => x > 0) ? '<div class="tr-note down">Type the weight you used, so the app can raise it next time.</div>' : '')
     + (r.ex.load && (open || r.w === null) ? load : '') + '<div class="tr-sets">' + chips + (r.done ? '<span class="tr-ok">✓</span>' : '<button class="tr-all" onclick="trainAll(\'' + r.id + '\')">all done</button>') + '</div>' + step + ed + (open ? lv : '') + '</div>';
@@ -157,7 +157,8 @@ export function renderTrainer() {
   if (!ses.rest) {
     if (hasLift) h += '<div class="tr-modes"><button class="' + (o.travel ? 'on' : '') + '" onclick="trainMode(\'travel\')">✈ No equipment</button><button class="' + (o.short ? 'on' : '') + '" onclick="trainMode(\'short\')">⏱ Short on time</button></div>';
     if (hasLift) h += '<div class="tr-warm">Warm up 8 min: joint circles, then one easy set of the first exercise.</div>';
-    h += ses.rows.map(r => r.kind === 'lift' ? liftHtml(r) : '<button class="tr-do' + (checks['fg_' + r.id] ? ' done' : '') + '" onclick="trainDo(\'' + r.id + '\')"><span class="tr-box">✓</span><span><b>' + r.name + '</b><i>' + r.detail + '</i></span></button>').join('');
+    h += watchBtn();
+    h += ses.rows.map(r => r.kind === 'lift' ? liftHtml(r) : '<div class="tr-row"><button class="tr-do' + (checks['fg_' + r.id] ? ' done' : '') + '" onclick="trainDo(\'' + r.id + '\')"><span class="tr-box">✓</span><span><b>' + r.name + '</b><i>' + r.detail + '</i></span></button>' + moveThumb(r.name, '') + '</div>').join('');
     if (n && dn === n) h += '<div class="tr-fin">Session complete. Shake, stretch, bed.</div>';
   }
   box.innerHTML = h;
