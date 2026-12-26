@@ -24,7 +24,7 @@ All data stored in the browser's `localStorage` (and mirrored to `IndexedDB` as 
 ## Architecture at a glance
 
 ```
-app.html                  # Bootstrap: HTML + CSS + inline orchestration (~6,959 lines as of v9.2.0)
+app.html                  # Bootstrap: HTML + CSS + inline orchestration (~7,002 lines as of v9.3.0)
 index.html, manifest.json, sw.js
 plans/                    # 6 plan modules + exercise progressions + index assembler
 modules/                  # export.js, calendar.js, radar.js, schedule-html.js, calibration.js

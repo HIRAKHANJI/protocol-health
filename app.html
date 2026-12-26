@@ -232,6 +232,39 @@ details.sg > summary span { margin-left:auto; margin-right:12px; font-size:.76re
 .qs-u { text-align:center; font-size:.78rem; color:#959595; margin-top:6px; }
 .qs-a { display:flex; gap:10px; margin-top:16px; }
 .qs-a .tl-alt { flex:0 0 100px; }
+/* STICK FIGURES (v9.3.0): one drawing, small beside each exercise and big in its window */
+.mv { display:block; width:100%; height:100%; overflow:hidden; }
+.mv path, .mv circle { fill:none; stroke:#f0f0f0; stroke-width:1.7px; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.mv .mp { stroke:#4a4a4a; } .mv .mf { stroke:#7d7d7d; } .mv .mg { stroke:none; } .mv .mh { stroke:var(--accent); } .mv .mw { stroke:var(--accent2); } .mv .mc { fill:var(--surface2); } .mv .me { stroke:none; }
+.mv.big path, .mv.big circle { stroke-width:5px; }
+.mv.big .mp { stroke-width:3px; } .mv.big .mg { stroke:rgba(200,245,66,.2); stroke-width:16px; } .mv.big .me { stroke:#f0f0f0; stroke-width:4.5px; } .mv.big .mw { stroke-width:4px; }
+.mvt { flex:0 0 auto; width:64px; height:50px; padding:3px; background:var(--surface2); border:1px solid var(--border); border-radius:9px; cursor:pointer; transition:transform .12s, border-color .25s; }
+.mvt:active, .ml-t:active, .mv-watch:active { transform:scale(.95); border-color:var(--accent); }
+.tr-top .mvt, .tr-row .mvt { width:76px; height:60px; }
+.tr-top .tr-t { flex:1; min-width:0; }
+.tr-row { display:flex; gap:10px; align-items:stretch; margin-bottom:10px; }
+.tr-row .tr-do { flex:1; min-width:0; margin-bottom:0; } .tr-row .mvt { align-self:center; }
+.mv-watch { display:block; width:100%; min-height:46px; margin-bottom:12px; background:none; border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:.88rem; cursor:pointer; }
+.workout-body .mv-watch { width:calc(100% - 26px); margin:10px 13px; }
+.mv-all { display:block; min-height:48px; margin:6px auto 4px; padding:0 18px; background:none; border:none; color:#a5a5a5; font-size:.86rem; text-decoration:underline; cursor:pointer; }
+#moveSheet { z-index:1100; } #moveLib { z-index:1050; }
+#moveSheet .qs-b, #moveLib .qs-b { max-width:560px; margin:0 auto; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+#moveLib .qs-b { height:92vh; }
+#mvBody { overflow-y:auto; flex:1; min-height:0; }
+#mvBody h3 { font-size:1.25rem; margin-top:14px; }
+.mv-stage { position:relative; height:min(38vh,300px); padding:12px 12px 26px; background:var(--surface2); border-radius:14px; cursor:pointer; }
+#mvSlow { position:absolute; left:0; right:0; bottom:7px; text-align:center; font-size:.72rem; color:#8a8a8a; }
+.mv-m { text-align:center; font-size:.86rem; color:#a5a5a5; margin-top:4px; } .mv-m b { display:block; margin-top:6px; font-family:'DM Mono',monospace; font-weight:400; color:var(--accent2); }
+.mv-from { text-align:center; font-size:.78rem; color:#8a8a8a; margin-top:4px; }
+#mvBody ol { margin:14px 0 0; padding-left:22px; font-size:.92rem; line-height:1.5; color:#d5d5d5; } #mvBody li { margin-bottom:7px; } #mvBody li::marker { color:var(--accent); }
+.mv-x { font-size:.86rem; line-height:1.5; color:var(--accent2); margin-top:10px; }
+.mv-foot { display:flex; gap:12px; align-items:center; padding-top:14px; }
+#mvNav { display:flex; gap:8px; align-items:center; font-family:'DM Mono',monospace; font-size:.78rem; color:#a5a5a5; } #mvNav:empty { display:none; } #mvNav button { min-width:48px; font-size:1.3rem; } #mvNav button:disabled { opacity:.3; } #mvNav span { min-width:52px; text-align:center; }
+.mv-top { display:flex; justify-content:space-between; align-items:center; }
+#mlCats { display:flex; gap:8px; overflow-x:auto; margin:12px -18px 12px; padding:0 18px; flex:0 0 auto; scrollbar-width:none; } #mlCats::-webkit-scrollbar { display:none; }
+#mlCats button { flex:0 0 auto; min-height:42px; padding:0 14px; background:var(--surface2); border:1px solid var(--border); border-radius:21px; color:#b5b5b5; font-size:.82rem; cursor:pointer; } #mlCats button.on { border-color:var(--accent); color:var(--accent); }
+#mlGrid { flex:1; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:10px; align-content:start; }
+.ml-t { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:10px; color:var(--text); font-size:.82rem; line-height:1.3; cursor:pointer; transition:transform .12s, border-color .25s; } .ml-t .mv { height:84px; } .ml-t span { display:block; margin-top:8px; }
 button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; animation-duration:.01ms !important; animation-delay:0s !important; } }
 
@@ -339,7 +372,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px s
 .wch-right { text-align:right; }
 .workout-card-header .meta { font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--muted); }
 .workout-body { max-height:0; overflow:hidden; transition:max-height 0.3s ease; }
-.workout-body.open { max-height:2000px; }
+.workout-body.open { max-height:4000px; }
 .exercise-row { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:9px 13px; border-bottom:1px solid var(--border); }
 .exercise-row:last-child { border-bottom:none; }
 .ex-name { font-size:0.8rem; font-weight:500; }
@@ -903,6 +936,7 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   <div class="week-grid" id="weekGrid"></div>
   <div id="workoutProgressBar" style="margin-bottom:10px"></div>
   <div id="workoutContent" class="stg"></div>
+  <button class="mv-all" onclick="openMoveLib()">See all exercises</button>
 </div>
 
 <!-- ══ NUTRITION ══ -->
@@ -1016,6 +1050,14 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
     <div class="qs-u" id="qsUnit"></div>
     <div class="qs-a"><button class="tl-alt" onclick="quickClose()">Cancel</button><button class="tl-go" onclick="quickSave()">SAVE</button></div>
   </div>
+</div>
+
+<!-- ══ EXERCISE LIBRARY + HOW IT MOVES (v9.3.0, components/stick.js) ══ -->
+<div class="qs" id="moveLib" onclick="if(event.target===this)closeMoveLib()">
+  <div class="qs-b" role="dialog" aria-label="All exercises"><div class="mv-top"><h3>All exercises</h3><button class="tl-alt" onclick="closeMoveLib()">Close</button></div><div id="mlCats"></div><div id="mlGrid"></div></div>
+</div>
+<div class="qs" id="moveSheet" onclick="if(event.target===this)closeMove()">
+  <div class="qs-b" role="dialog" aria-labelledby="mvTitle"><div id="mvBody"></div><div class="mv-foot"><div id="mvNav"></div><button class="tl-go" onclick="closeMove()">DONE</button></div></div>
 </div>
 
 <!-- ══ DAY MODAL ══ -->
@@ -1795,7 +1837,8 @@ textarea.field-input { min-height:65px; resize:vertical; font-family:'DM Sans',s
   import * as Trainer from './components/trainer.js?v=9';
   import * as Shell from './components/shell.js?v=9';
   import * as Fx from './components/fx.js?v=9';
-  Object.assign(window, Fx, Timeline, Trainer, Shell, { finishFastWithFood: FastWindow.finishFastWithFood, unbreakFast: FastWindow.unbreakFast, endActiveFastQuietly: FastWindow.endActiveFastQuietly });
+  import * as Stick from './components/stick.js?v=9';
+  Object.assign(window, Fx, Stick, Timeline, Trainer, Shell, { finishFastWithFood: FastWindow.finishFastWithFood, unbreakFast: FastWindow.unbreakFast, endActiveFastQuietly: FastWindow.endActiveFastQuietly });
 
   // Workout card helpers (called from plans/*.js workoutContent templates + TODAY tab)
   window.exRow = WorkoutCard.exRow;
@@ -2044,8 +2087,8 @@ const SK = {
 // Minor (+0.1.0): new feature, meaningful UI change, or 4+ bug fixes. Popup shown.
 // Major (+1.0.0): new plan, core system rework, new tab. Popup shown.
 // CACHE_NAME in sw.js still bumps on every deploy independently.
-const APP_VERSION = '9.2.0';
-const APP_VERSION_MSG = 'Whole screens now slide in and out: pages, settings, day windows and food. Closing them plays the move backwards.';
+const APP_VERSION = '9.3.0';
+const APP_VERSION_MSG = 'Every exercise now has a moving stick figure. Tap it to see how the move is done, or watch the whole workout.';
 // Expose to window so migrations/runner.js (ES module) can read it for auto-backup metadata.
 window.APP_VERSION = APP_VERSION;
 
